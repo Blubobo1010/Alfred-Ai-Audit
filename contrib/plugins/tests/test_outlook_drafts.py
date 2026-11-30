@@ -328,6 +328,36 @@ def test_install_writes_executable_scripts_and_keeps_foreign_ones(tmp_path):
     assert plugin.install_scripts(tmp_path)  # re-install over its own scripts needs no --force
 
 
+def test_scripts_use_the_dependency_venv_on_a_managed_store_install(tmp_path, monkeypatch):
+    """Kimera's Mac: the CLI runs on a bare store Python whose dependencies live only in its own sys.path.
+    Scripts started on sys.executable died with "No module named 'httpx'"; they must use the venv the
+    cron scheduler uses for its .py scripts (pm.environments.project_python)."""
+    from hermes_cli import _launchers as launchers
+    from pm import environments
+
+    venv_python = tmp_path / "venv" / "bin" / "python"
+    venv_python.parent.mkdir(parents=True)
+    venv_python.write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')  # a symlink would lose the venv
+    venv_python.chmod(0o755)
+    monkeypatch.setattr(launchers, "resolve_store_python", lambda repo, **_: Path("/store/python3"))
+    monkeypatch.setattr(environments, "project_python", lambda repo: venv_python)
+
+    plugin.install_scripts(tmp_path)
+    poll = (tmp_path / "scripts" / "outlook-drafts-poll.sh").read_text()
+    assert f"exec '{venv_python}' " in poll
+    assert "HERMES_DISABLE_LAZY_INSTALLS='1'" in poll
+
+
+def test_install_refuses_an_interpreter_without_the_dependencies(tmp_path, monkeypatch):
+    bare = tmp_path / "bare-python"
+    bare.write_text("#!/bin/sh\necho \"ModuleNotFoundError: No module named 'httpx'\" >&2\nexit 1\n")
+    bare.chmod(0o755)
+    monkeypatch.setattr(plugin, "script_python", lambda core_root: str(bare))
+    with pytest.raises(drafts.DraftsError, match="cannot run the scripts: ModuleNotFoundError"):
+        plugin.install_scripts(tmp_path)
+    assert not (tmp_path / "scripts" / "outlook-drafts-poll.sh").exists()
+
+
 def test_button_script_runs_the_command_with_a_scrubbed_env(tmp_path):
     """The adapter runs the script with secrets scrubbed; it must still reach the command and fail
     cleanly (one stderr line for the toast) when the draft is unknown."""

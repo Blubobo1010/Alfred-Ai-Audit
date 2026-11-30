@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import stat
 import sys
 from pathlib import Path
@@ -78,15 +79,51 @@ def _tool_available() -> bool:
 # ------------------------------------------------------------------------------------------- install
 
 
-def _script_text(command: str, home: Path) -> str:
+def _core_root() -> Path:
     import hermes_constants
-    core_root = Path(hermes_constants.__file__).resolve().parent
+    return Path(hermes_constants.__file__).resolve().parent
+
+
+def script_python(core_root: Path) -> str:
+    """The interpreter that sees Alfred's dependencies (httpx, cryptography, PyYAML) outside the CLI process.
+
+    A managed-store install (the default on macOS) runs the CLI on a bare store Python whose dependency
+    paths exist only in its own ``sys.path``: a child started on ``sys.executable`` imports none of them.
+    The cron scheduler runs its ``.py`` scripts on the dependency venv's interpreter for the same reason
+    (``cron.scheduler_script._posix_cron_script_argv``); the button and poll scripts use that one too."""
+    try:
+        from hermes_cli._launchers import resolve_store_python
+        from pm.environments import project_python
+    except ImportError:
+        return sys.executable
+    if resolve_store_python(core_root) is None:
+        return sys.executable
+    python = project_python(core_root)
+    return str(python) if python.is_file() else sys.executable
+
+
+def _script_env(home: Path, core_root: Path) -> dict[str, str]:
+    # Lazy installs off, as for cron scripts: the script's process must never trigger a source update.
+    return {"HERMES_HOME": str(home), "PYTHONPATH": str(core_root), "HERMES_DISABLE_LAZY_INSTALLS": "1"}
+
+
+def _script_text(command: str, home: Path, python: str, core_root: Path) -> str:
     module = Path(drafts.__file__).resolve()
     extra = ' "$1"' if command in ("send", "discard") else ""
-    return (f"#!/usr/bin/env bash\n{SCRIPT_MARKER}\nset -euo pipefail\n"
-            f"export HERMES_HOME={_sh(str(home))}\n"
-            f"export PYTHONPATH={_sh(str(core_root))}\"${{PYTHONPATH:+:$PYTHONPATH}}\"\n"
-            f"exec {_sh(sys.executable)} {_sh(str(module))} {command}{extra}\n")
+    exports = "".join(f"export {k}={_sh(v)}\n" for k, v in _script_env(home, core_root).items())
+    return (f"#!/usr/bin/env bash\n{SCRIPT_MARKER}\nset -euo pipefail\n{exports}"
+            f"exec {_sh(python)} {_sh(str(module))} {command}{extra}\n")
+
+
+def check_script_python(python: str, home: Path, core_root: Path) -> None:
+    """Fail the install, not the first button tap: the chosen interpreter must import what the scripts use."""
+    import subprocess
+    probe = "import httpx, cryptography, hermes_cli.config, hermes_constants"
+    env = {"PATH": os.environ.get("PATH", ""), "HOME": os.environ.get("HOME", ""), **_script_env(home, core_root)}
+    proc = subprocess.run([python, "-c", probe], capture_output=True, text=True, env=env, timeout=120, check=False)
+    if proc.returncode != 0:
+        last = (proc.stderr.strip().splitlines() or ["no output"])[-1]
+        raise drafts.DraftsError(f"{python} cannot run the scripts: {last}")
 
 
 def _sh(value: str) -> str:
@@ -101,11 +138,20 @@ def install_scripts(home: Path, *, force: bool = False) -> list[Path]:
     if foreign and not force:
         raise drafts.DraftsError("refusing to overwrite existing scripts (use --force): "
                                  + ", ".join(str(p) for p in foreign))
+    core_root = _core_root()
+    python = script_python(core_root)
+    check_script_python(python, home, core_root)
     for path, command in targets.items():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(_script_text(command, home), encoding="utf-8")
+        path.write_text(_script_text(command, home, python, core_root), encoding="utf-8")
         path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IRUSR)
     return sorted(targets)
+
+
+def _cli_name() -> str:
+    """``alfred`` before the +Human rename (e.g. 0.21.706), ``plushuman`` after."""
+    import shutil
+    return "plushuman" if shutil.which("plushuman") else "alfred"
 
 
 def _setup_cli(subparser: argparse.ArgumentParser) -> None:
@@ -130,7 +176,7 @@ def _cli_command(args: argparse.Namespace) -> int:
             return 1
         print("Wrote:\n  " + "\n  ".join(str(p) for p in paths))
         print("\nNow schedule the poll (every minute, no LLM, errors to Telegram):\n"
-              f"  plushuman cron create 'every 1m' --name {CRON_JOB_NAME} --script {POLL_SCRIPT} "
+              f"  {_cli_name()} cron create 'every 1m' --name {CRON_JOB_NAME} --script {POLL_SCRIPT} "
               "--no-agent --deliver telegram")
         return 0
     if action in ("poll", "send", "discard", "status"):
