@@ -469,6 +469,9 @@ def _cap(text: str, limit: int) -> str:
     return text if len(text) <= limit else text[: limit - 1].rstrip() + "…"
 
 
+_INLINE_IMAGE = re.compile(r"\[cid:[^\]\s]+\]")
+
+
 def render_card(draft: dict[str, Any], ref: str, settings: Settings, *, note: str = "") -> str:
     lines = [TEXT["header"].format(ref=ref)]
     if note:
@@ -479,7 +482,9 @@ def render_card(draft: dict[str, Any], ref: str, settings: Settings, *, note: st
         if value := _addresses(draft.get(field)):
             lines.append(f"{TEXT[key]}: {_cap(value, 400)}")
     lines.append(f"{TEXT['subject']}: {_cap((draft.get('subject') or '').strip() or TEXT['no_subject'], 300)}")
-    body = re.sub(r"\n{3,}", "\n\n", ((draft.get("body") or {}).get("content") or "").replace("\r\n", "\n")).strip()
+    # Outlook's text body shows inline images (signature logos) as "[cid:<uuid>]": noise in a preview.
+    body = _INLINE_IMAGE.sub("", ((draft.get("body") or {}).get("content") or "").replace("\r\n", "\n"))
+    body = re.sub(r"\n{3,}", "\n\n", re.sub(r"[ \t]+\n", "\n", body)).strip()
     if len(body) > settings.max_body_chars:
         body = body[: settings.max_body_chars].rstrip() + "\n" + TEXT["truncated"]
     lines += ["", body or TEXT["no_body"], "", TEXT["edit_hint"]]

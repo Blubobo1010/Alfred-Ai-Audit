@@ -135,6 +135,14 @@ def test_first_poll_ignores_existing_drafts_and_announces_new_ones_once(world):
     assert any(b.get("url", "").startswith("https://outlook.office365.com/") for b in buttons(message))
 
 
+def test_preview_drops_outlook_inline_image_placeholders():
+    draft = {"subject": "PROVA 2", "toRecipients": [{"emailAddress": {"address": "a@example.com"}}],
+             "body": {"content": "PROVA\r\n\r\n[cid:97df6556-c385-428c-bbd6-e4babe1b2a26]\r\n\r\nLuca"}}
+    text = drafts.render_card(draft, "QVOYMN", SETTINGS)
+    assert "cid:" not in text
+    assert "PROVA\n\nLuca" in text
+
+
 def test_draft_still_being_written_waits_until_it_settles(world):
     service, graph, telegram, clock = world
     service.poll()  # baseline (empty folder)
