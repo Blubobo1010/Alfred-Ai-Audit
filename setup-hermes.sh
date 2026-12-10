@@ -136,7 +136,8 @@ else
   mkdir -p "$tmp/tree"
   case "$archive" in
     *.zip) unzip -q "$archive" -d "$tmp/tree" ;;
-    *) tar -xzf "$archive" -C "$tmp/tree" ;;
+    # -o: never adopt the archive's recorded uid (1001) when run as root.
+    *) tar -o -xzf "$archive" -C "$tmp/tree" ;;
   esac
   # flatten a single wrapping dir (uv tarballs ship uv-<triple>/uv).
   # BSD find lacks GNU's -mindepth/-maxdepth flags, so enumerate children in
@@ -299,7 +300,7 @@ echo "  3. Start chatting:"
 echo "     hermes"
 echo ""
 echo "Other commands:"
-echo "  hermes pm install     # Re-run the tool + dependency install"
+echo "  plushuman pm install     # Re-run the tool + dependency install"
 echo "  plushuman status         # Check configuration"
 echo "  plushuman doctor         # Diagnose issues"
 echo "  deactivate            # Undo the activation (restore PATH etc.)"

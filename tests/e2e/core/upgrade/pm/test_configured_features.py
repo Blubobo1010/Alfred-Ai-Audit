@@ -1,12 +1,12 @@
 """Configured features survive every dependency rebuild (PM lifecycle, failure class 1).
 
 A PM install's dependency environment is rebuilt as a NEW generation whenever its inputs change:
-a release that moves ``uv.lock`` (``plushuman update``), ``hermes pm repair``, and the first
+a release that moves ``uv.lock`` (``plushuman update``), ``plushuman pm repair``, and the first
 ``plushuman update`` of a main-era install (the legacy ``venv/`` is replaced by a PM generation). The
 user-visible contract is that whatever feature the user had working before the rebuild still
 imports in the generation selected after it:
 
-* an extra the user installed with the documented command (``hermes pm install --extra telegram``);
+* an extra the user installed with the documented command (``plushuman pm install --extra telegram``);
 * the MCP client (an HTTP MCP server in config.yaml must still connect: ``plushuman mcp test``
   against a real local streamable-HTTP server);
 * a gateway platform enabled in config.yaml (Discord): the update installs the platform's extra
@@ -28,12 +28,15 @@ from pathlib import Path
 
 import pytest
 
-from tests.e2e.core.mcp_plugins._helpers import HttpMcpServer
+from tests.e2e.core.mcp_plugins._helpers import HttpMcpServer, inbound
 from tests.e2e.core.upgrade import _helpers as H
 from tests.e2e.core.upgrade import _install_helpers as I
 from tests.e2e.core.upgrade.pm import _pm as P
 from tests.e2e.core.upgrade.test_upgrade_path import _RETRY_PREFIX, _refs, make_leg
 from tests.fakes.fake_llm_provider import FakeLLMServer
+
+# A main-era install is a release from before PM shipped (pm/ first appears in v0.21.6).
+PRE_PM_GENERATION = "handoff"
 
 pytestmark = [
     pytest.mark.platforms("linux"),
@@ -47,13 +50,24 @@ MCP_NAME = "e2e-http"
 MANAGED = ("telegram", "discord", "mcp.client.streamable_http")
 
 
+def _mcp_handshake_count(server: HttpMcpServer) -> int:
+    """Count MCP handshake requests logged by *server* (v1 ``initialize`` or v2 ``server/discover``).
+
+    A logged request is not a completed handshake: ``_mcp_test`` takes that from the CLI's exit
+    status and ``Connected`` output, and uses this count only to show the request reached *server*."""
+    return sum(
+        1 for msg in inbound(server.log)
+        if isinstance(msg, dict) and msg.get("method") in ("initialize", "server/discover")
+    )
+
+
 def _mcp_test(sb: I.Sandbox, server: HttpMcpServer) -> str:
     """``plushuman mcp test`` against the live server; returns a failure description or ''."""
-    before = server.log.read_text(encoding="utf-8").count('"initialize"') if server.log.exists() else 0
+    before = _mcp_handshake_count(server)
     cp = sb.cli("mcp", "test", MCP_NAME, timeout=180)
-    after = server.log.read_text(encoding="utf-8").count('"initialize"') if server.log.exists() else 0
+    after = _mcp_handshake_count(server)
     if cp.returncode != 0 or "Connected" not in cp.stdout or after <= before:
-        return f"`plushuman mcp test {MCP_NAME}` did not connect (server saw {after - before} initialize)\n{I.describe(cp)}"
+        return f"`plushuman mcp test {MCP_NAME}` did not connect (server saw {after - before} handshake requests)\n{I.describe(cp)}"
     return ""
 
 
@@ -79,7 +93,7 @@ def rebuilt(tmp_path_factory, provider):
         before = {"generation": P.selected_generation(sb), "imports": P.managed_imports(sb, *MANAGED),
                   "mcp": _mcp_test(sb, server)}
         assert before["imports"]["telegram"] == "ok" and before["mcp"] == "", (
-            f"harness: `hermes pm install --extra telegram` exited 0 but left no SDK / MCP broken: {before}")
+            f"harness: `plushuman pm install --extra telegram` exited 0 but left no SDK / MCP broken: {before}")
         P.publish_dependency_release(origin, root, 1)
         up = P.update(sb)
         after_update = {"generation": P.selected_generation(sb), "imports": P.managed_imports(sb, *MANAGED),
@@ -99,7 +113,7 @@ def test_update_rebuild_keeps_installed_extra_and_mcp(rebuilt):
     assert after["generation"] != rebuilt["before"]["generation"], (
         "harness: the dependency release did not make the update build a new generation\n" + P.diagnostics(sb, up))
     assert after["imports"]["telegram"] == "ok", (
-        f"the extra installed with `hermes pm install --extra telegram` is gone after `plushuman update`: "
+        f"the extra installed with `plushuman pm install --extra telegram` is gone after `plushuman update`: "
         f"{after['imports']}\n" + P.diagnostics(sb, up))
     assert after["imports"]["mcp.client.streamable_http"] == "ok", after["imports"]
     assert after["mcp"] == "", "HTTP MCP server no longer connects after `plushuman update`:\n" + after["mcp"]
@@ -107,13 +121,13 @@ def test_update_rebuild_keeps_installed_extra_and_mcp(rebuilt):
 
 def test_repair_keeps_installed_extra_and_mcp(rebuilt):
     sb, rp, after = rebuilt["sb"], rebuilt["repair"], rebuilt["after_repair"]
-    assert rp.returncode == 0, "hermes pm repair failed on a healthy install:\n" + P.diagnostics(sb, rp)
+    assert rp.returncode == 0, "plushuman pm repair failed on a healthy install:\n" + P.diagnostics(sb, rp)
     assert after["generation"] != rebuilt["after_update"]["generation"], (
-        "`hermes pm repair` reported success but did not rebuild the environment\n" + P.diagnostics(sb, rp))
+        "`plushuman pm repair` reported success but did not rebuild the environment\n" + P.diagnostics(sb, rp))
     assert after["imports"]["telegram"] == "ok", (
-        f"the extra installed with `hermes pm install --extra telegram` is gone after `hermes pm repair`: "
+        f"the extra installed with `plushuman pm install --extra telegram` is gone after `plushuman pm repair`: "
         f"{after['imports']}\n" + P.diagnostics(sb, rp))
-    assert after["mcp"] == "", "HTTP MCP server no longer connects after `hermes pm repair`:\n" + after["mcp"]
+    assert after["mcp"] == "", "HTTP MCP server no longer connects after `plushuman pm repair`:\n" + after["mcp"]
 
 
 def test_configured_gateway_platform_has_its_sdk_after_update(rebuilt):
@@ -129,14 +143,14 @@ def test_configured_gateway_platform_has_its_sdk_after_update(rebuilt):
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture(scope="module")
-def migrated(tmp_path_factory, provider):
-    """Release N-1 installed main-era style (``venv/`` from N-1's own uv.lock with ``[all]``) plus
-    the ``[messaging]`` extra (Telegram, Discord, Slack SDKs) the main-era docs installed, then
-    updated to HEAD."""
-    if not _refs().base_tag:
+def _main_era_leg(tmp_path_factory, provider, name: str):
+    """The newest pre-PM release installed main-era style (``venv/`` from N-1's own uv.lock with ``[all]``) plus
+    the ``[messaging]`` extra (Telegram, Discord, Slack SDKs) the main-era docs installed. Returns the leg and
+    its pre-update import probe."""
+    pre_pm = I.upgrade_base(PRE_PM_GENERATION)
+    if pre_pm is None:
         pytest.skip("no release tag reachable before HEAD (fetch tags)")
-    leg = make_leg(tmp_path_factory.mktemp("pm-legacy") / "leg", None)
+    leg = make_leg(tmp_path_factory.mktemp(name) / "leg", None, base=pre_pm.commit)
     no_cfg = leg.root / "uv-config"
     uv_env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "UV_NO_CONFIG", "UV_CONFIG_FILE")}
     uv_env.update(UV_PROJECT_ENVIRONMENT=str(leg.install / "venv"), XDG_CONFIG_HOME=str(no_cfg),
@@ -154,12 +168,37 @@ def migrated(tmp_path_factory, provider):
     probe = "import telegram, discord, mcp.client.streamable_http; print('ok')"
     pre = leg.run("-c", probe, argv0=leg.python)
     I.git("update-ref", "refs/heads/main", _refs().head, cwd=leg.origin)
-    up = leg.run(*_RETRY_PREFIX[1:], leg.hermes, "update", "--yes", "--branch", "main",
-                 argv0=_RETRY_PREFIX[0], timeout=P.UPDATE_TIMEOUT)
-    return {"leg": leg, "pre": pre, "update": up}
+    return leg, pre
 
 
-def test_legacy_venv_features_carry_into_the_first_pm_generation(migrated):
+def _update(leg):
+    return leg.run(*_RETRY_PREFIX[1:], leg.hermes, "update", "--yes", "--branch", "main",
+                   argv0=_RETRY_PREFIX[0], timeout=P.UPDATE_TIMEOUT)
+
+
+@pytest.fixture(scope="module")
+def migrated(tmp_path_factory, provider):
+    """A main-era install updated to HEAD by its own (historical) updater."""
+    leg, pre = _main_era_leg(tmp_path_factory, provider, "pm-legacy")
+    return {"leg": leg, "pre": pre, "update": _update(leg)}
+
+
+@pytest.fixture(scope="module")
+def hand_pulled(tmp_path_factory, provider):
+    """A main-era install whose checkout reached HEAD before any PM sync ran, then ``plushuman update``.
+
+    A ``git pull`` by hand: the tree runs HEAD's code from its old venv. Its launch migration never
+    runs, since this install carries no self-update stamp (a custom ``--dir``, not a blessed root)
+    and the harness sets ``HERMES_DISABLE_LAZY_INSTALLS``, so the update's own completion bootstrap
+    builds the first PM generation.
+    """
+    leg, pre = _main_era_leg(tmp_path_factory, provider, "pm-legacy-pulled")
+    I.git("pull", "-q", "--ff-only", "origin", "main", cwd=leg.install)
+    assert I.git("rev-parse", "HEAD", cwd=leg.install) == _refs().head
+    return {"leg": leg, "pre": pre, "update": _update(leg)}
+
+
+def _assert_first_generation_keeps_the_old_venv(migrated):
     leg, up = migrated["leg"], migrated["update"]
     assert migrated["pre"].returncode == 0, "harness: N-1 venv cannot import its features:\n" + H.describe(migrated["pre"])
     assert up.returncode == 0, "plushuman update from a main-era venv failed:\n" + H.describe(up)
@@ -176,3 +215,11 @@ def test_legacy_venv_features_carry_into_the_first_pm_generation(migrated):
         f"messaging SDKs the main-era venv carried are gone from the first PM generation: {lost} {cp.stdout}\n"
         + H.describe(up))
     assert '"mcp.client.streamable_http": "ok"' in cp.stdout, cp.stdout
+
+
+def test_legacy_venv_features_carry_into_the_first_pm_generation(migrated):
+    _assert_first_generation_keeps_the_old_venv(migrated)
+
+
+def test_legacy_venv_features_survive_a_hand_pull_then_update(hand_pulled):
+    _assert_first_generation_keeps_the_old_venv(hand_pulled)

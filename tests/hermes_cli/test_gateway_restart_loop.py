@@ -242,7 +242,7 @@ class TestGatewayLifecyclePattern:
         # forms either.
         "true;plushuman gateway restart",
         "true && plushuman gateway stop",
-        "echo $(plushuman gateway restart)",
+        "echo $(hermes gateway restart)",
         "echo `plushuman gateway restart`",
     ])
     def test_boundary_fix_still_blocks_real_commands(self, text):
@@ -448,9 +448,9 @@ class TestGatewaySelfTargetingGuard:
     """Verify destructive gateway commands refuse inside the gateway."""
 
     def test_stop_refuses_inside_gateway(self, monkeypatch):
-        from tools import process_registry
+        from gateway import systemd_scope
         monkeypatch.setattr(
-            process_registry, "_is_supervised_gateway_process", lambda: True
+            systemd_scope, "_is_supervised_gateway_process", lambda: True
         )
         from hermes_cli.gateway import gateway_command
         args = Namespace(gateway_command="stop", all=False, system=False)
@@ -459,9 +459,9 @@ class TestGatewaySelfTargetingGuard:
         assert exc_info.value.code == 1
 
     def test_uninstall_refuses_inside_gateway(self, monkeypatch):
-        from tools import process_registry
+        from gateway import systemd_scope
         monkeypatch.setattr(
-            process_registry, "_is_supervised_gateway_process", lambda: True
+            systemd_scope, "_is_supervised_gateway_process", lambda: True
         )
         from hermes_cli.gateway import gateway_command
 
@@ -517,14 +517,14 @@ class TestTerminalToolGatewayLifecycleGuard:
 
     def _patch_env(self, monkeypatch, fake_env, *, inside_gateway: bool):
         import tools.terminal_tool as tt
-        from tools import process_registry
+        from gateway import systemd_scope
         eid = "default"
         monkeypatch.setattr(tt, "_active_environments", {eid: fake_env})
         monkeypatch.setattr(tt, "_last_activity", {eid: 0.0})
         monkeypatch.setattr(tt, "_task_env_overrides", {})
         monkeypatch.setattr(tt, "_get_env_config", self._minimal_config)
         monkeypatch.setattr(
-            process_registry, "_is_supervised_gateway_process",
+            systemd_scope, "_is_supervised_gateway_process",
             lambda: inside_gateway,
         )
 
@@ -1534,7 +1534,7 @@ class TestRelativePathDoesNotDisableDataExemption:
         "grep -r 'plushuman gateway restart' . | sudo sh",
         "grep -r 'x' . ; plushuman gateway restart",
         "grep -r 'x' . && systemctl restart hermes-gateway",
-        'grep -r "$(plushuman gateway restart)" .',
+        'grep -r "$(hermes gateway restart)" .',
         "rg 'x' ./logs | xargs systemctl restart hermes-gateway",
     ])
     def test_relative_path_does_not_open_an_execution_route(self, command):
@@ -1662,14 +1662,14 @@ class TestTerminalToolGatewayLifecycleGuardRemote:
 
     def _patch_env(self, monkeypatch, fake_env, *, inside_gateway: bool):
         import tools.terminal_tool as tt
-        from tools import process_registry
+        from gateway import systemd_scope
         eid = "default"
         monkeypatch.setattr(tt, "_active_environments", {eid: fake_env})
         monkeypatch.setattr(tt, "_last_activity", {eid: 0.0})
         monkeypatch.setattr(tt, "_task_env_overrides", {})
         monkeypatch.setattr(tt, "_get_env_config", lambda: {"env_type": "local", "cwd": "/tmp", "timeout": 60, "lifetime_seconds": 3600})
         monkeypatch.setattr(
-            process_registry, "_is_supervised_gateway_process",
+            systemd_scope, "_is_supervised_gateway_process",
             lambda: inside_gateway,
         )
 

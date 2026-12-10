@@ -1,17 +1,67 @@
 import path from 'node:path'
 
 import { app } from 'electron'
-import electronUpdater from 'electron-updater'
+import electronUpdater, { type UpdateCheckResult } from 'electron-updater'
+import type { AppAdapter } from 'electron-updater/out/AppAdapter'
+import type { UpdateInfoAndProvider } from 'electron-updater/out/AppUpdater'
 import { SemVer } from 'semver'
 
 import feedContract from '../../update-feed.cjs'
 
+import { sameBaseCanaryFloorVersion } from './canary-version'
 import type { ChannelTarget } from './channel'
 import { verifyChannelDownload } from './channel-native'
 import { channelPublicBase } from './channel-protocol'
 import { MacStrategy, type MacStrategyDeps } from './mac'
 import { createMacBundleInstaller, SWAP_LOG_FILENAME } from './mac-bundle-install'
 import { registerUpdateRelaunch } from './relaunch'
+
+export class CanaryAwareMacUpdater extends electronUpdater.MacUpdater {
+  private activeCheckBaseline: SemVer | null = null
+
+  constructor(app?: AppAdapter) {
+    super(undefined, app)
+  }
+
+  private setUpdaterVersion(version: SemVer): void {
+    Object.defineProperty(this, 'currentVersion', {
+      value: version,
+      configurable: true,
+      writable: true
+    })
+  }
+
+  override async checkForUpdates(): Promise<UpdateCheckResult | null> {
+    if (this.activeCheckBaseline !== null) {
+      return super.checkForUpdates()
+    }
+
+    const baseline: SemVer = this.currentVersion
+    this.activeCheckBaseline = baseline
+
+    try {
+      return await super.checkForUpdates()
+    } finally {
+      this.setUpdaterVersion(baseline)
+      this.activeCheckBaseline = null
+    }
+  }
+
+  protected override async getUpdateInfoAndProvider(): Promise<UpdateInfoAndProvider> {
+    const baseline: SemVer = this.activeCheckBaseline ?? this.currentVersion
+    this.setUpdaterVersion(baseline)
+    const result: UpdateInfoAndProvider = await super.getUpdateInfoAndProvider()
+    const floor: SemVer | null = sameBaseCanaryFloorVersion(baseline, result.info.version)
+
+    if (floor) {
+      // Bypass electron-updater's build-metadata-blind semver.eq() while keeping its
+      // isUpdateSupported / isUserWithinRollout / allowDowngrade=false checks intact.
+      this.setUpdaterVersion(floor)
+    }
+
+    return result
+  }
+}
 
 export interface MacClientDeps
   extends Omit<MacStrategyDeps, 'updater' | 'prepareInstall' | 'preflightInstall' | 'relaunch' | 'install'> {
@@ -22,32 +72,42 @@ export interface MacClientDeps
   log: (message: string) => void
 }
 
-export function createChannelMacStrategy(deps: MacClientDeps, target: ChannelTarget): MacStrategy {
+export function createChannelMacStrategy(
+  deps: MacClientDeps,
+  target: ChannelTarget,
+  updater?: InstanceType<typeof electronUpdater.MacUpdater>
+): MacStrategy {
   if (target.package.platform !== 'darwin') {
     throw new Error('Expected macOS channel target')
   }
 
-  return createMacStrategy({
-    ...deps,
-    channel: target.channel.name,
-    feedBaseUrl: target.manifest.request.publicBase,
-    feed: { url: target.feedUrl, channel: target.package.feed.channel },
-    expectedVersion: target.package.version,
-    verifyDownload: (files: string[]): Promise<void> => verifyChannelDownload(files, target.package.artifact)
-  })
+  return createMacStrategy(
+    {
+      ...deps,
+      channel: target.channel.name,
+      feedBaseUrl: target.manifest.request.publicBase,
+      feed: { url: target.feedUrl, channel: target.package.feed.channel },
+      expectedVersion: target.package.version,
+      verifyDownload: (files: string[]): Promise<void> => verifyChannelDownload(files, target.package.artifact)
+    },
+    updater
+  )
 }
 
-export function createMacStrategy(deps: MacClientDeps): MacStrategy {
+export function createMacStrategy(
+  deps: MacClientDeps,
+  updater: InstanceType<typeof electronUpdater.MacUpdater> = new CanaryAwareMacUpdater()
+): MacStrategy {
   const legacy = feedContract.darwinFeed(deps.channel, deps.light)
   const channel = deps.feed?.channel ?? legacy.channel
-  const updater = new electronUpdater.MacUpdater()
 
   if (deps.feed) {
     // The validated channel sequence, not SemVer precedence, decides whether a
     // pinned build is newer. Build metadata is intentionally precedence-neutral.
     Object.defineProperty(updater, 'currentVersion', {
       value: new SemVer('0.0.0'),
-      configurable: true
+      configurable: true,
+      writable: true
     })
   }
 
@@ -93,6 +153,8 @@ export function createMacStrategy(deps: MacClientDeps): MacStrategy {
   return new MacStrategy({
     ...deps,
     updater,
+    // .../+Human.app/Contents/MacOS/+Human -> .../+Human.app
+    bundlePath: path.resolve(process.execPath, '..', '..', '..'),
     preflightInstall: () => installer.preflight(),
     prepareInstall: (files: string[], version: string) => installer.stage(files, version),
     relaunch: {

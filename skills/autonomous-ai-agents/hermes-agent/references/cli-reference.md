@@ -66,11 +66,11 @@ plushuman bundles              Skill bundles (one /<name> alias loads several sk
 
 ```
 plushuman mcp add NAME (--url or --command) | remove | list | test NAME
-plushuman mcp catalog | install NAME     Curated catalog install
+plushuman mcp add NAME --url URL --auth oauth   Remote server with OAuth sign-in
 plushuman mcp configure NAME             Toggle tool selection
-plushuman mcp serve                      Run +Human as an MCP server
+plushuman mcp-serve                      Run +Human as an MCP server (mcp-serve plugin)
 ```
-Details (transport, tool discovery, catalog): `references/native-mcp.md`.
+Details (transport, tool discovery): `references/native-mcp.md`.
 
 ### Gateway (Messaging Platforms)
 
@@ -78,7 +78,7 @@ Details (transport, tool discovery, catalog): `references/native-mcp.md`.
 plushuman gateway run|install|start|stop|restart|status|setup
 ```
 
-20+ platforms: Telegram, Discord, Slack, WhatsApp (Baileys + Business Cloud API), iMessage (Photon — `hermes photon setup`), Signal, Email, SMS, Matrix, Mattermost, Teams, LINE, SimpleX, ntfy, Google Chat, Home Assistant, DingTalk, Feishu, WeCom, Weixin, API Server, Webhooks. Open WebUI connects via the API Server adapter. Most adapters ship under `plugins/platforms/`.
+20+ platforms: Telegram, Discord, Slack, WhatsApp (Baileys + Business Cloud API), iMessage (Photon — `plushuman photon setup`), Signal, Email, SMS, Matrix, Mattermost, Teams, LINE, SimpleX, ntfy, Google Chat, Home Assistant, DingTalk, Feishu, WeCom, Weixin, API Server, Webhooks. Open WebUI connects via the API Server adapter. Most adapters ship under `plugins/platforms/`.
 Docs: https://hermes-agent.nousresearch.com/docs/user-guide/messaging/
 
 ### Sessions
@@ -121,7 +121,7 @@ plushuman dashboard            Web admin panel + embedded chat (--stop / --statu
 plushuman proxy                OpenAI-compatible local proxy backed by an OAuth provider
 plushuman portal               Quick setup / sign in via Nous Portal
 plushuman kanban <verb>        Multi-agent work-queue board
-plushuman project              Named multi-folder workspaces
+plushuman project              Named multi-folder workspaces (see references/projects-and-folders.md)
 plushuman skin list|use|set    Switch/tweak skins (see references/themes.md)
 plushuman pets <verb>          Pet mascots (see references/petdex.md)
 plushuman memory setup|status|off|reset   Memory provider
@@ -133,10 +133,10 @@ plushuman send                 One-off message through a gateway platform
 plushuman pairing / plugins / insights / journey / computer-use
 plushuman acp                  ACP server (IDE integration)
 plushuman completion bash|zsh|fish
-plushuman update / uninstall / claw migrate
+plushuman update / uninstall
 ```
 
-Plugin- and provider-supplied subcommands (e.g. `hermes photon setup`) only appear once their plugin is installed/active.
+Plugin- and provider-supplied subcommands (e.g. `plushuman photon setup`) only appear once their plugin is installed/active. Importing from OpenClaw, Claude Code, Codex CLI or Cursor (`plushuman import-agent <agent>`, plus the older `hermes claw migrate|cleanup`) comes from the `agent-importers` plugin; a fresh `plushuman setup` that finds one of those agents offers to install it.
 
 ### Where to Find Things
 

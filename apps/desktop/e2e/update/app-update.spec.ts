@@ -31,8 +31,8 @@ import {
   diagnostics,
   git,
   handoffLog,
-  installProcesses,
   launchInstalledApp,
+  nonGatewayProcesses,
   openAbout,
   publishUpstream,
   startInstallSession,
@@ -69,7 +69,7 @@ test('clicking Update now moves the backend to the new commit, relaunches the ap
     await test.step('the update lands and the app relaunches itself', async () => {
       await waitFor(
         'the updater to finish `plushuman update`',
-        () => /hermes update exit code: \d+/.test(handoffLog(facts)),
+        () => /plushuman update exit code: \d+/.test(handoffLog(facts)),
         {
           timeout: 8 * 60_000,
           interval: 2_000,
@@ -77,7 +77,7 @@ test('clicking Update now moves the backend to the new commit, relaunches the ap
         }
       )
       expect(handoffLog(facts), `the updater's plushuman update succeeded\n${explain()}`).toMatch(
-        /hermes update exit code: 0\s*$|retry exit code: 0/m
+        /plushuman update exit code: 0\s*$|retry exit code: 0/m
       )
       expect(git(facts.checkout, 'rev-parse', 'HEAD'), 'the backend checkout is on the new upstream commit').toBe(
         target
@@ -116,9 +116,9 @@ test('clicking Update now moves the backend to the new commit, relaunches the ap
       // Hand the machine back to Playwright: quit the relaunched app the way the OS asks it to.
       process.kill(relaunched.pid, 'SIGTERM')
       await expect
-        .poll(() => installProcesses(facts).map(p => `${p.pid} ${p.cmdline.slice(0, 160)}`), {
+        .poll(() => nonGatewayProcesses(facts).map(p => `${p.pid} ${p.cmdline.slice(0, 160)}`), {
           timeout: 60_000,
-          message: 'the relaunched app quits cleanly on SIGTERM'
+          message: 'the relaunched app quits cleanly on SIGTERM (its gateway outlives it)'
         })
         .toEqual([])
     })

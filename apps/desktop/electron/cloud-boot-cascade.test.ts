@@ -1,7 +1,7 @@
 /**
  * Regression tests for electron/cloud-boot-cascade.ts.
  *
- * A +Human Cloud agent whose session cookie had expired failed at boot with
+ * A Hermes Cloud agent whose session cookie had expired failed at boot with
  * "Remote +Human gateway uses OAuth, but you are not signed in" and latched,
  * although the portal session needed to silently re-mint it was live. These
  * pin the exact conditions under which boot is allowed to self-heal.

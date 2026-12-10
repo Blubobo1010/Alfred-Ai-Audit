@@ -30,7 +30,7 @@ def test_bootstrap_and_pm_cli_work_without_site_packages(tmp_path, prefix):
         check=False,
     )
     assert result.returncode == 0, result.stderr
-    assert "hermes pm repair" in result.stdout
+    assert "plushuman pm repair" in result.stdout
 
 
 @pytest.mark.parametrize("marker_name", [".update-incomplete", ".lazy-refresh-incomplete"])
@@ -67,7 +67,7 @@ def test_failed_repair_keeps_marker_and_stops_at_retry_limit(tmp_path, monkeypat
     assert len(calls) == before
     output = capsys.readouterr()
     assert output.out == ""
-    assert "hermes pm repair" in output.err
+    assert "plushuman pm repair" in output.err
 
 
 def test_recovery_obeys_live_owner_and_single_flight(tmp_path, monkeypatch):
@@ -135,7 +135,7 @@ def test_pid_liveness_counts_a_zombie_as_dead():
     pid = os.fork()
     assert pid >= 0
     if pid == 0:
-        os._exit(0)  # noqa: P111 — child exits without running pytest teardown
+        os._exit(0)  # child exits without running pytest teardown
 
     # Do NOT wait() yet: the child must linger unreaped (a zombie). Poll until
     # the state probe actually reports 'Z' so the assertion can't race the exit.

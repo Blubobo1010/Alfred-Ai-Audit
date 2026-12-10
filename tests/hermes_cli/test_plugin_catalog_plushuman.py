@@ -34,7 +34,8 @@ def no_network(monkeypatch):
     def refuse(*_args, **_kwargs):
         raise AssertionError("the live plugin catalog was requested")
 
-    monkeypatch.setattr(httpx, "get", refuse)
+    for call in ("get", "stream", "request"):
+        monkeypatch.setattr(httpx, call, refuse)
 
 
 @pytest.fixture
@@ -67,26 +68,18 @@ def test_an_earlier_cache_is_not_read(home, off, no_network, tmp_path, monkeypat
     cache.parent.mkdir(parents=True)
     cache.write_text(json.dumps({"entries": [], "removed": [{"name": "left-by-an-older-build"}]}), encoding="utf-8")
     assert pc.fetch_live_catalog() is None
+    assert pc.load_catalog_cached() is None
     assert pc.cached_removed_entries() == []
     assert pc.resolved_removed_entries() == []
 
 
 def test_opting_in_reads_the_published_document(home, monkeypatch):
-    import httpx
-
-    class Response:
-        content = b"{}"
-
-        def raise_for_status(self):
-            return None
-
-        def json(self):
-            return {"entries": [], "removed": [{"name": "recalled"}]}
-
+    published = {"entries": [], "removed": [{"name": "recalled"}]}
     monkeypatch.setenv("HERMES_LIVE_PLUGIN_CATALOG", "1")
     monkeypatch.setattr(pc, "_live_fetch_failed_until", 0.0)
-    monkeypatch.setattr(httpx, "get", lambda *_args, **_kwargs: Response())
+    monkeypatch.setattr(pc, "_download_live_catalog", lambda _httpx: json.dumps(published).encode())
     assert [r.name for r in pc.live_removed_list()] == ["recalled"]
+    assert (home / "cache" / "plugin-catalog.json").is_file()
 
 
 # ------------------------------------------------------------------ the removal list and the pinned plugins

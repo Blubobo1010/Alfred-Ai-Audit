@@ -565,7 +565,7 @@ test.runIf(process.platform !== 'win32')(
       assert.equal(owed.restoreOk, true)
       assert.deepEqual(owed.owed, [{ step: 'dependencies', reason: 'sync failed' }])
       assert.match(owed.message || '', /still owed: dependencies \(sync failed\)/)
-      assert.match(owed.message || '', /hermes update/)
+      assert.match(owed.message || '', /plushuman update/)
       assert.match(managedSshUpdateAllRow({ id: 'home' }, owed).detail || '', /dependencies/)
 
       const clean = await run([])
@@ -1228,6 +1228,22 @@ test('a live Desktop-owned serve on a macOS remote is a per-row skip, not a batc
   assert.equal(row.skipped, true)
   assert.equal(row.reason, 'darwin-drain-unsupported')
   assert.equal(row.detail, blocker!.message)
+  assert.equal(row.error, undefined)
+})
+
+test('a connection attached to the remote host gateway is a per-row skip: Desktop never drains or restarts it', () => {
+  const blocker = managedSshDrainBlocker([
+    { profile: 'default', state: { gateway: {}, remotePlatform: 'Darwin' } },
+    { profile: 'work', state: { gateway: {}, remotePlatform: 'Linux' } },
+    { profile: 'other', state: null }
+  ])
+
+  assert.equal(blocker?.reason, 'remote-gateway-attached')
+  assert.match(blocker?.message || '', /gateway running on the remote \(default, work\)/)
+  assert.match(blocker?.message || '', /Run `plushuman update` on the remote/)
+
+  const row: any = managedSshUpdateAllRow({ connectionId: 'box' }, refusedManagedSshUpdate('box', CORRELATION, blocker!.message, blocker!.reason))
+  assert.equal(row.skipped, true)
   assert.equal(row.error, undefined)
 })
 

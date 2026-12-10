@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events'
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { MacStrategy, type MacStrategyDeps, prepareMacInstall } from './mac'
+import { macReadOnlyBundleReason, MacStrategy, type MacStrategyDeps, prepareMacInstall } from './mac'
 
 function fixture() {
   const events: string[] = []
@@ -62,6 +62,34 @@ describe('macOS strategy', () => {
     expect(await strategy.apply()).toMatchObject({ ok: true, handedOff: true })
     expect(events).toEqual(['check', 'download', 'verify', 'stop', 'install'])
     expect(emitter.listenerCount('download-progress')).toBe(0)
+  })
+
+  it.each([
+    ['App Translocation', '/private/var/folders/x/T/AppTranslocation/1F2E/d/+Human.app', undefined],
+    ['a mounted disk image', '/Volumes/+Human/+Human.app', 'EROFS']
+  ])('refuses before any download or teardown when run from %s', async (_label, bundlePath, code) => {
+    const { deps, events } = fixture()
+
+    const access = vi.fn(() => {
+      if (code) {
+        throw Object.assign(new Error('read-only file system'), { code })
+      }
+    })
+
+    const strategy = new MacStrategy({ ...deps, bundlePath, access })
+    await expect(strategy.apply()).rejects.toThrow('drag +Human into the Applications folder')
+    expect(events).toEqual([])
+    expect(deps.emitProgress).toHaveBeenCalledWith(expect.objectContaining({ stage: 'error' }))
+  })
+
+  it('leaves a writable or admin-owned Applications folder to Squirrel', () => {
+    expect(macReadOnlyBundleReason('/Applications/+Human.app', () => undefined)).toBeNull()
+
+    const eacces = () => {
+      throw Object.assign(new Error('permission denied'), { code: 'EACCES' })
+    }
+
+    expect(macReadOnlyBundleReason('/Applications/+Human.app', eacces)).toBeNull()
   })
 
   it.each(['downloadUpdate', 'prepareInstall'] as const)('keeps backends alive on %s failure', async failure => {
@@ -176,5 +204,40 @@ describe('native signature verification', () => {
     await timeout
     expect(native.listenerCount('error')).toBe(0)
     expect(native.listenerCount('update-downloaded')).toBe(0)
+  })
+
+  // alfred C0152: nothing is downloaded or staged before the user asks for the update
+  it('does not pre-stage in the background: apply checks, downloads, verifies and stages when asked', async () => {
+    const { deps, strategy, events } = fixture()
+
+    expect(strategy.canPrestage).toBe(false)
+    expect(await strategy.prepare()).toBeNull()
+    expect(events).toEqual([])
+
+    const status = await strategy.check()
+    expect(status).toMatchObject({ updateAvailable: true, prestageSupported: false })
+    expect(status.preparedVersion).toBeUndefined()
+    expect(status.prestageStatus).toBeUndefined()
+
+    events.length = 0
+    expect(await strategy.apply()).toEqual({ ok: true, bundled: true, handedOff: true, mechanism: 'electron-updater' })
+    expect(events).toEqual(['check', 'download', 'verify', 'stop', 'install'])
+    expect(deps.updater.downloadUpdate).toHaveBeenCalledTimes(1)
+    expect(deps.prepareInstall).toHaveBeenCalledTimes(1)
+  })
+
+  // alfred C0152: the cancelled handoff removed the staged bundle (mac-bundle-install.ts)
+  it('stages again when the user retries after a handoff that failed', async () => {
+    const { deps, strategy, events } = fixture()
+    vi.mocked(deps.install).mockImplementationOnce(() => {
+      throw new Error('handoff failed')
+    })
+    await expect(strategy.apply()).rejects.toThrow('handoff failed')
+    expect((await strategy.check()).preparedVersion).toBeUndefined()
+
+    events.length = 0
+    expect(await strategy.apply()).toMatchObject({ ok: true, handedOff: true })
+    expect(events).toEqual(['check', 'download', 'verify', 'stop', 'install'])
+    expect(deps.prepareInstall).toHaveBeenCalledTimes(2)
   })
 })

@@ -1,9 +1,11 @@
-"""`hermes pm install --extra NAME` is the one command every missing-extra hint names."""
+"""`plushuman pm install --extra NAME` is the one command every missing-extra hint names."""
 from types import SimpleNamespace
 
 import pytest
 
 from pm import install_hint
+
+pytestmark = pytest.mark.usefixtures("isolated_store")  # package selection reads the store layout
 
 
 def test_hint_names_a_command_the_cli_accepts(monkeypatch):

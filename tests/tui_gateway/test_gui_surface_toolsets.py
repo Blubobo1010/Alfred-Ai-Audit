@@ -1,7 +1,7 @@
 """GUI capability follows the SESSION's client, not the backend's process env.
 
 The desktop app is a client. It can drive a backend that Electron spawned
-locally, one reached over SSH, one behind a plain URL+token, or +Human Cloud —
+locally, one reached over SSH, one behind a plain URL+token, or Hermes Cloud —
 and only the first two run with ``HERMES_DESKTOP=1`` in their environment.
 Gating the pane/browser/reaction tools on that env var therefore stripped every
 one of them from URL and cloud gateways, while the same backend still told the
@@ -15,7 +15,7 @@ answer is identical on every connection topology.
 import pytest
 
 from tui_gateway import server
-from toolsets import TOOLSETS
+from tools.toolsets import TOOLSETS
 
 GUI_TOOLS = {
     "annotate_preview",
@@ -44,7 +44,7 @@ class TestDesktopUiToolset:
 
     def test_stays_off_the_core_tool_list(self):
         """Core ships on every API call — a GUI-only tool must not be there."""
-        from toolsets import _HERMES_CORE_TOOLS
+        from tools.toolsets import _HERMES_CORE_TOOLS
 
         assert GUI_TOOLS.isdisjoint(_HERMES_CORE_TOOLS)
 

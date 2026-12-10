@@ -9,6 +9,7 @@ hermes-assets\.nousresearch\.com
 portal\.nousresearch\.com
 discord\.gg/NousResearch
 Nous Portal
+Hermes Cloud
 Hermes[A-Za-z_]
 HERMES_[A-Z0-9_]*
 hermes_[a-z0-9_]*
@@ -24,6 +25,8 @@ Hermes-\d[\w.-]*
 Hermes [1-9](?![.\d])
 NousResearch/Hermes
 HermesDashboard/
+# the plugin catalog is upstream's: its "Official" tier really is Nous Research's own plugins
+Built and maintained by Nous Research
 # Whole-line exemptions (prefix `line:`): Nous Portal billing consent and the Nous LLM warning are about
 # Nous services/models and must keep the real name; comment lines are not user-visible.
 line:^\s*(//|#)

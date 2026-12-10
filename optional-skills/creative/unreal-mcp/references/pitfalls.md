@@ -55,7 +55,8 @@ if tools were lost).
 
 `ModelContextProtocol.GenerateClientConfig` writes config files for Claude
 Code/Cursor/VSCode/Gemini/Codex into the project root. +Human' connection
-lives in `~/.hermes/config.yaml` via `plushuman mcp install unreal-engine`.
+lives in `~/.hermes/config.yaml` via
+`hermes mcp add unreal-engine --url http://127.0.0.1:8000/mcp`.
 Running GenerateClientConfig neither helps nor harms +Human — just don't
 mistake it for the +Human setup step.
 

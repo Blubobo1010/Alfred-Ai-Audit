@@ -208,7 +208,7 @@ def _normalize_to_supported_image(
     # same soft-dependency posture as the SVG branch.
     if detected_mime in ("image/heic", "image/avif"):
         try:
-            import pillow_heif  # type: ignore
+            import pillow_heif
             pillow_heif.register_heif_opener()
         except Exception:
             logger.debug("pillow-heif unavailable; relying on Pillow for %s", detected_mime)
@@ -308,7 +308,7 @@ def _crop_image_region(
         from PIL import Image
     except ImportError:
         return None, None, (
-            "region cropping requires Pillow (run `hermes pm repair`); "
+            "region cropping requires Pillow (run `plushuman pm repair`); "
             "retry without the region parameter.")
     if not (isinstance(region, (list, tuple)) and len(region) == 4
             and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in region)):
