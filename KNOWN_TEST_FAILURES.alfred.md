@@ -4,7 +4,7 @@
 tree next to pristine upstream at the same tag (`python -m rebrand trial`, workflows in `ops/trial/` of
 alfred-build); what fails on the +Human tree only is either fixed in the generator or listed here with its reason.
 
-Last compared: upstream v0.23.3 (about 92,000 Python tests, 2,480 JS test files), 2026-11-23.
+Last compared: upstream v1.0.0 (about 100,000 Python tests, 3,140 JS test files), 2026-12-10.
 
 ## Python suite
 
@@ -75,3 +75,7 @@ Not checked by CI (alfred-ci runs the typechecks and the updater tests); compare
 | `apps/desktop/src/plugins/hermes-bots/data.identity.test.ts` | 1 | the reserved mention is the default agent's handle `hermes` (kept), not the product name |
 | `apps/desktop/src/plugins/hermes-bots/cron-prompt.test.ts` | 1 | the test's own parser looks for the `hermes` launcher in the generated prompt |
 | `tests-js/install-known-failures.test.ts` | 1 | matches upstream's own past installer failures by name |
+
+Not the rebrand: on GitHub's runners `apps/desktop/electron/updater/checkout-source.test.ts` and one test of
+`tests-js/product-builders.test.mjs` take 20 to 27 s of their 30 s limit on pristine upstream too, and time out on
+a slower runner.
