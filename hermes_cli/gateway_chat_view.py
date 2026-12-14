@@ -666,7 +666,7 @@ class GatewayChatView:
             print(get_active_skin().get_branding("welcome", welcome), flush=True)
             # The classic status bar's leading segments: model, then the attached session.
             prompt = PromptSession(erase_when_done=True, key_bindings=_quit_on_ctrl_d(),
-                                   bottom_toolbar=lambda: f" \u2624 {self.model} \u2502 {self.session_id} ")
+                                   bottom_toolbar=lambda: f" \u271a {self.model} \u2502 {self.session_id} ")
             prompt_symbol = get_active_prompt_symbol("❯ ")
             self._composer = prompt if sys.stdin.isatty() else None
             self._resync_program_resume_on_sigcont()

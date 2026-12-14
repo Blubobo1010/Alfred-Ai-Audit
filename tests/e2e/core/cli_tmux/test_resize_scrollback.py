@@ -114,7 +114,7 @@ def test_resizes_keep_each_transcript_line_once_in_tmux_scrollback(tmp_path: Pat
             # text + Enter in one read, which it takes for a pasted newline — the question sits
             # unsent in a two-line draft. The status bar is painted by the running app, in raw mode;
             # its separator after the model differs by layout (glyph `·`, classic `│`), so match the name.
-            wait_for("\u2624 fake-model", timeout=120)
+            wait_for("\u271a fake-model", timeout=120)
             time.sleep(2.0)
 
             ask(1)
