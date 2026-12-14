@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "عرض استخدام الرموز وحدود المعدّل؛ `reset` يستبدل إعادة تعيين حد Codex المدّخرة"
   login:
-    description: "تسجيل الدخول بحساب Nous (مع الاحتفاظ بموصّلاتك)"
+    description: "تسجيل الدخول بحساب Nous"
   backup:
     description: "لقطات الحالة وأرشيفات الملفات الشخصية القابلة للمشاركة (snapshot, export, import)"
   billing:

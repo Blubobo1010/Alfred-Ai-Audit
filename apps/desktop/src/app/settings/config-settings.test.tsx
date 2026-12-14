@@ -873,6 +873,28 @@ describe('Desktop & startup rows that only act in the native app', () => {
   })
 })
 
+describe('a build without shared metrics', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it('draws no usage-stats switch on the Safety page', async () => {
+    $shellChoice.set(true)
+    getHermesConfigRecord.mockResolvedValue({ checkpoints: { enabled: false } })
+
+    // the suite runs with the switch on (vitest.config.ts): upstream's page
+    const offered = renderConfigSettings('safety')
+
+    expect(await screen.findByRole('switch', CHECKPOINTS)).toBeTruthy()
+    expect(offered.container.querySelector('#setting-shared-metrics')).not.toBeNull()
+    offered.unmount()
+
+    vi.stubEnv('VITE_HERMES_SHARED_METRICS', '')
+    const shipped = renderConfigSettings('safety')
+
+    expect(await screen.findByRole('switch', CHECKPOINTS)).toBeTruthy()
+    expect(shipped.container.querySelector('#setting-shared-metrics')).toBeNull()
+  })
+})
+
 describe('Advanced sub-view tabs', () => {
   it('only offers the Advanced tabs on the global Advanced section', async () => {
     $shellChoice.set(true)

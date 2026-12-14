@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "Mostra l'utilizzo dei token e i limiti di frequenza; `reset` riscatta un reset del limite Codex accumulato"
   login:
-    description: "Accedi con un account Nous (mantiene i tuoi connettori)"
+    description: "Accedi con un account Nous"
   backup:
     description: "Snapshot dello stato e archivi di profilo condivisibili (snapshot, export, import)"
   billing:

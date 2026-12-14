@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "Wys tokengebruik en tariefperke; `reset` los 'n gebankte Codex-limiet-terugstelling in"
   login:
-    description: "Meld aan met 'n Nous-rekening (behou jou koppelaars)"
+    description: "Meld aan met 'n Nous-rekening"
   backup:
     description: "Toestand-momentopnames en deelbare profielargiewe (snapshot, export, import)"
   billing:

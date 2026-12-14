@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 from dataclasses import dataclass
 from urllib.parse import urlparse
 
@@ -19,6 +20,13 @@ _LOCAL_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
 # Module-level latch: the enabled/send mismatch is a static misconfiguration,
 # so it is reported once per process instead of on every hook fire.
 _warned_send_without_collection = False
+
+
+def shared_metrics_offered() -> bool:
+    """Shared metrics are counters for upstream's telemetry service, which is no service of this build:
+    nothing is counted, nothing is sent and no surface asks, whatever a profile's config.yaml says.
+    HERMES_SHARED_METRICS=1 opts in (upstream's tests of the feature do, through their conftest)."""
+    return os.environ.get("HERMES_SHARED_METRICS") == "1"  # health: allow HX002 -- build switch, not a setting
 
 
 @dataclass(frozen=True)
@@ -51,6 +59,9 @@ def resolve_send_config(config: dict | None) -> SendConfig:
     have to re-check the combination.
     """
     global _warned_send_without_collection
+
+    if not shared_metrics_offered():  # not in this build: no upload, and no word about a stray key
+        return SendConfig(enabled=False, send=False, endpoint=DEFAULT_ENDPOINT)
 
     raw = config if isinstance(config, dict) else {}
     telemetry = raw.get("telemetry")

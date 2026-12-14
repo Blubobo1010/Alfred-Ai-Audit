@@ -11,7 +11,7 @@ import type {
   SlashExecResponse
 } from '@hermes/shared/gateway-types'
 
-import { DASHBOARD_TUI_MODE, NO_CONFIRM_DESTRUCTIVE } from '../../../config/env.js'
+import { DASHBOARD_TUI_MODE, HOSTED_CONNECTORS, NO_CONFIRM_DESTRUCTIVE } from '../../../config/env.js'
 import { dailyFortune, randomFortune } from '../../../content/fortunes.js'
 import { hotkeys } from '../../../content/hotkeys.js'
 import { t } from '../../../i18n/runtime.js'
@@ -108,7 +108,9 @@ export const coreCommands: SlashCommand[] = [
       sections.push(
         {
           rows: [
-            ['/connectors', t('slashCmd.core.help.connectors')],
+            ...(HOSTED_CONNECTORS
+              ? [['/connectors', t('slashCmd.core.help.connectors')] satisfies [string, string]]
+              : []),
             ['/verbose details [hidden|collapsed|expanded|cycle]', t('slashCmd.core.help.detailsGlobal')],
             ['/verbose details <section> [hidden|collapsed|expanded|reset]', t('slashCmd.core.help.detailsSection')],
             ['/fortune [random|daily]', t('slashCmd.core.help.fortune')],

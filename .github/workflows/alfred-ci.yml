@@ -91,8 +91,9 @@ jobs:
             tests/scripts/install/*.py
             tests/compat/*.py
             tests/hermes_cli/test_assistant_name.py
-            tests/hermes_cli/test_soul_upgrade_plushuman.py
-            tests/hermes_cli/test_plushuman_plugins.py
+            tests/hermes_cli/test_*plushuman*.py
+            tests/tools/test_*plushuman*.py
+            tests/approval/test_*plushuman*.py
             tests/hermes_cli/test_uninstall_leftovers.py
           )
           scripts/run_tests.sh "${files[@]}" -q

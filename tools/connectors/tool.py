@@ -6,12 +6,72 @@ Disconnecting accounts remains a portal-only user decision.
 
 from typing import Any, Callable, Dict, Optional
 
-from tools.connectors.catalog_tool import MANAGE_CATALOG_SCHEMA, manage_catalog
+from tools.connectors.catalog_tool import MANAGE_CATALOG_SCHEMA, catalog_tool_offered, manage_catalog
 from tools.connectors.gateway import config as gateway_config
 from tools.connectors.managed import run_managed_action
 from tools.connectors.mcp import run_mcp_operation
 from tools.connectors.targets import ALIAS_PATTERN, ALL_ACTIONS, MCP_ACTIONS, normalize_targets, validate_action
 from tools.registry import registry, tool_error
+
+MCP_ONLY = (
+    "action must be enable or authorize: this build manages the MCP servers in mcp_servers and has no hosted "
+    "connector accounts. Targets are server names, e.g. [\"linear\"]. A new server is added by the user with "
+    "`plushuman mcp add <name> --url <url>` (or --command for a local server)."
+)
+
+# What the model reads in a build without hosted connectors: the MCP job alone.
+MCP_ONLY_SCHEMA = {
+    "description": (
+        "Enable or authorize an MCP server the user has configured (mcp_servers). 'enable' re-enables a "
+        "disabled configured server, 'authorize' runs its OAuth. A new MCP server is added by the user with "
+        "`plushuman mcp add <name> --url <url>` (or --command for a local server). The call shows the user an "
+        "approval card and blocks until it settles; where no card exists the target runs at once and the "
+        "result says what happened, with a link for the user to open when one is needed. A connected "
+        "server's tools are named in the result and are callable at once through tool_describe/tool_call. "
+        "Never hand-edit mcp_servers config — always use this tool. After a skip or a timeout, do not re-ask "
+        "on your own: continue without the server or ask in chat. A later request from the USER for that "
+        "same server is not a re-ask — run it. This tool cannot add, remove or disable a server: the user "
+        "does that with `plushuman mcp`."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "action": {
+                "type": "string",
+                "enum": list(MCP_ACTIONS),
+                "description": "enable re-enables a disabled server; authorize runs its OAuth.",
+            },
+            "connectors": {
+                "type": "array",
+                "items": {"type": "string"},
+                "description": "The server names as configured in mcp_servers, e.g. [\"linear\"].",
+            },
+        },
+        "required": ["action", "connectors"],
+    },
+}
+
+
+def _hosted_offered() -> bool:
+    from hermes_cli.hosting import hosted_connectors_offered
+
+    return hosted_connectors_offered()
+
+
+def _schema_for_this_build() -> dict:
+    import copy
+
+    return {} if _hosted_offered() else copy.deepcopy(MCP_ONLY_SCHEMA)
+
+
+def _as_mcp_targets(raw: Any) -> Any:
+    """Without hosted connectors every target names an MCP server: a bare name, or upstream's
+    ``{"name": ..., "mcp": true}``."""
+    if isinstance(raw, (str, dict)):
+        raw = [raw]
+    if not isinstance(raw, list):
+        return raw
+    return [{**item, "mcp": True} if isinstance(item, dict) else {"name": item, "mcp": True} for item in raw]
 
 
 def manage_connections(
@@ -27,7 +87,12 @@ def manage_connections(
     card_surface: bool = False,
 ) -> str:
     action = str(args.get("action") or "status").strip().lower()
-    managed, mcp_targets, target_error = normalize_targets(args.get("connectors"))
+    targets = args.get("connectors")
+    if not _hosted_offered():  # the MCP servers of this install and nothing hosted: see MCP_ONLY_SCHEMA
+        if action not in MCP_ACTIONS:
+            return tool_error(MCP_ONLY)
+        targets = _as_mcp_targets(targets)
+    managed, mcp_targets, target_error = normalize_targets(targets)
     if target_error:
         return tool_error(target_error)
     action_error = validate_action(action, managed, mcp_targets)
@@ -159,8 +224,11 @@ registry.register(
         args, session_id=kw.get("session_id"), tool_call_id=kw.get("tool_call_id"),
         connectors_available=gateway_config.connectors_available,
     ),
-    check_fn=lambda: gateway_config.connectors_available(),
+    # ... and where hosted connectors are no service of the build the tool is there for the MCP servers,
+    # whatever the account: the model reads MCP_ONLY_SCHEMA
+    check_fn=lambda: gateway_config.connectors_available() or not _hosted_offered(),
     emoji="🔗",
+    dynamic_schema_overrides=_schema_for_this_build,
 )
 
 # Registry dispatch has no card callback, so it answers with the CLI pointer.
@@ -169,5 +237,6 @@ registry.register(
     toolset="catalog",
     schema=MANAGE_CATALOG_SCHEMA,
     handler=lambda args, **kw: manage_catalog(args, session_id=kw.get("session_id")),
+    check_fn=catalog_tool_offered,
     emoji="🧩",
 )

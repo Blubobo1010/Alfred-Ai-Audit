@@ -58,6 +58,10 @@ def _default_transport() -> Transport:
 
 
 def _default_endpoint_resolver() -> str:
+    from hermes_cli.hosting import hosted_connectors_offered
+
+    if not hosted_connectors_offered():  # no connector route of the portal is asked in this build
+        raise GatewayUnavailable("hosted connectors are not offered", code="NO_ORIGIN")
     return resolve_nous_portal_base_url()
 
 

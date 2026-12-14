@@ -10,7 +10,7 @@ from __future__ import annotations
 import asyncio
 from typing import Optional
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from hermes_cli.web_routers._common import config_write_scope, scoped_to_thread
@@ -39,6 +39,10 @@ async def get_shared_metrics_consent(profile: Optional[str] = None):
 @router.put("/api/shared-metrics/consent")
 async def put_shared_metrics_consent(body: ConsentAnswer, profile: Optional[str] = None):
     from hermes_cli.observability.shared_metrics_consent import save_consent
+    from hermes_cli.observability.shared_metrics_send_config import shared_metrics_offered
+
+    if not shared_metrics_offered():  # nothing to answer in this build; GET reads answered, off
+        raise HTTPException(status_code=404, detail="Shared metrics are not part of this build")
 
     def _write() -> dict:
         with config_write_scope(profile):

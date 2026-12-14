@@ -37,7 +37,7 @@ def with_parent_kill_switch(env):
 
 # Upstream features this build leaves off unless the environment opts in (tests/conftest.py does, for
 # upstream's tests of them). A child given a rebuilt environment keeps the parent's opt-ins.
-BUILD_OPT_INS = ("HERMES_GUEST_ONBOARDING", "HERMES_DEFAULT_PLUGINS", "HERMES_LIVE_PLUGIN_CATALOG", "HERMES_HOSTED_CLOUD")
+BUILD_OPT_INS = ("HERMES_GUEST_ONBOARDING", "HERMES_DEFAULT_PLUGINS", "HERMES_LIVE_PLUGIN_CATALOG", "HERMES_HOSTED_CLOUD", "HERMES_ONBOARDING_PLUGINS", "HERMES_SHARED_METRICS", "HERMES_HOSTED_CONNECTORS", "HERMES_CATALOG_TOOL")
 
 
 def with_build_opt_ins(env):

@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "Показати використання токенів і обмеження швидкості; `reset` активує накопичене скидання ліміту Codex"
   login:
-    description: "Увійти з обліковим записом Nous (ваші конектори зберігаються)"
+    description: "Увійти з обліковим записом Nous"
   backup:
     description: "Знімки стану та архіви профілів для обміну (snapshot, export, import)"
   billing:

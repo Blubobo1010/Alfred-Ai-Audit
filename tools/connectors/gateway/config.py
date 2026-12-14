@@ -92,6 +92,10 @@ def connectors_available(
     not enabled. Free-tier identities are always in, and so is a user with no identity who may get
     one; accounts are in only when the portal says so via the token claim."""
     try:
+        from hermes_cli.hosting import hosted_connectors_offered
+
+        if not hosted_connectors_offered():  # not a service of this build, whatever the account says
+            return False
         resolved_loader = config_loader or load_config
         if not resolved_loader().enabled:
             return False

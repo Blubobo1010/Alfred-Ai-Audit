@@ -139,7 +139,7 @@ describe('materializing the draft profile', () => {
     fireEvent.click(controlUnder('Create on'))
     fireEvent.click(await screen.findByRole('option', { name: 'Studio' }))
     fireEvent.click(screen.getByRole('button', { name: 'Capabilities' }))
-    fireEvent.click(screen.getByRole('button', { name: translateBots('editor.plugins') }))
+    fireEvent.click(await screen.findByRole('button', { name: translateBots('editor.plugins') }))
     fireEvent.click(await screen.findByRole('checkbox', { name: 'notes-app' }))
     await new Promise(resolve => setTimeout(resolve, 1000))
 

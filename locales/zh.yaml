@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "显示 token 用量与速率限制；`reset` 兑换已存下的 Codex 限额重置"
   login:
-    description: "使用 Nous 账号登录（保留你的连接器）"
+    description: "使用 Nous 账号登录"
   backup:
     description: "状态快照与可分享的配置档归档 (snapshot, export, import)"
   billing:

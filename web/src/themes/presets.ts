@@ -94,8 +94,6 @@ export const midnightTheme: DashboardTheme = {
     ...DEFAULT_TYPOGRAPHY,
     fontSans: `"Inter", ${SYSTEM_SANS}`,
     fontMono: `"JetBrains Mono", ${SYSTEM_MONO}`,
-    fontUrl:
-      "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap",
     letterSpacing: "-0.005em",
   },
   layout: {
@@ -116,8 +114,6 @@ export const emberTheme: DashboardTheme = {
     ...DEFAULT_TYPOGRAPHY,
     fontSans: `"Spectral", Georgia, "Times New Roman", serif`,
     fontMono: `"IBM Plex Mono", ${SYSTEM_MONO}`,
-    fontUrl:
-      "https://fonts.googleapis.com/css2?family=Spectral:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;700&display=swap",
   },
   layout: {
     ...DEFAULT_LAYOUT,
@@ -141,8 +137,6 @@ export const monoTheme: DashboardTheme = {
     ...DEFAULT_TYPOGRAPHY,
     fontSans: `"IBM Plex Sans", ${SYSTEM_SANS}`,
     fontMono: `"IBM Plex Mono", ${SYSTEM_MONO}`,
-    fontUrl:
-      "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap",
   },
   layout: {
     ...DEFAULT_LAYOUT,
@@ -162,8 +156,6 @@ export const cyberpunkTheme: DashboardTheme = {
     ...DEFAULT_TYPOGRAPHY,
     fontSans: `"Share Tech Mono", "JetBrains Mono", ${SYSTEM_MONO}`,
     fontMono: `"Share Tech Mono", "JetBrains Mono", ${SYSTEM_MONO}`,
-    fontUrl:
-      "https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;700&display=swap",
   },
   layout: {
     ...DEFAULT_LAYOUT,
@@ -191,8 +183,6 @@ export const roseTheme: DashboardTheme = {
     ...DEFAULT_TYPOGRAPHY,
     fontSans: `"Fraunces", Georgia, serif`,
     fontMono: `"DM Mono", ${SYSTEM_MONO}`,
-    fontUrl:
-      "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=DM+Mono:wght@400;500&display=swap",
   },
   layout: {
     ...DEFAULT_LAYOUT,
@@ -203,8 +193,8 @@ export const roseTheme: DashboardTheme = {
 /** Light mode — vivid Nous-blue accents on a cream canvas. */
 export const nousBlueTheme: DashboardTheme = {
   name: "nous-blue",
-  label: "Nous Blue",
-  description: "Light mode — vivid Nous-blue accents on cream canvas",
+  label: "Cobalt",
+  description: "Light mode — vivid cobalt-blue accents on cream canvas",
   palette: {
     background: { hex: "#E8F2FD", alpha: 1 },
     midground: { hex: "#0053FD", alpha: 1 },

@@ -1313,7 +1313,8 @@ export function CreateAgentDialog({ open, onClose, onConfigureModel, roster }: C
                         { id: 'skills', label: b.editor.skills },
                         { id: 'toolsets', label: b.editor.tools },
                         { id: 'mcp', label: 'MCP' },
-                        { id: 'plugins', label: b.editor.plugins }
+                        // a backend that offers no catalog plugin: no segment that could only say so
+                        ...(caps?.plugins.length ? [{ id: 'plugins', label: b.editor.plugins }] : [])
                       ]}
                       value={capKind}
                     />

@@ -57,7 +57,7 @@ export function createUiTestProjects(
       // development build for the test worker so `act` resolves to a real
       // function, regardless of any ambient NODE_ENV (e.g. a shell that
       // inherited NODE_ENV=production from a desktop launch).
-      env: { NODE_ENV: 'development', VITE_HERMES_HOSTED_CLOUD: '1' },
+      env: { NODE_ENV: 'development', VITE_HERMES_HOSTED_CONNECTORS: '1', VITE_HERMES_HOSTED_CLOUD: '1', VITE_HERMES_SHARED_METRICS: '1' },
       testTimeout: 30_000,
       hookTimeout: 30_000
     }
@@ -74,7 +74,7 @@ export function createUiTestProjects(
       include: ['src/**/*.test.ts'],
       exclude: [...configDefaults.exclude, ...jsdomTsFiles],
       globals: true,
-      env: { NODE_ENV: 'development', VITE_HERMES_HOSTED_CLOUD: '1' },
+      env: { NODE_ENV: 'development', VITE_HERMES_HOSTED_CONNECTORS: '1', VITE_HERMES_HOSTED_CLOUD: '1', VITE_HERMES_SHARED_METRICS: '1' },
       testTimeout: 30_000,
       hookTimeout: 30_000
     }

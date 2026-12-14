@@ -619,12 +619,20 @@ def run_setup_wizard(args):
             return None
 
 
+def _offered_setup_sections() -> list:
+    """SETUP_SECTIONS without the one this build leaves out: shared metrics (no question, no switch)."""
+    from hermes_cli.observability.shared_metrics_send_config import shared_metrics_offered
+
+    return [row for row in SETUP_SECTIONS if row[0] != "telemetry" or shared_metrics_offered()]
+
+
 def _run_setup_section(config: dict, section: str) -> None:
     """``plushuman setup <section>``: run one SETUP_SECTIONS entry under the banner."""
-    entry = next(((label, func) for key, label, func in SETUP_SECTIONS if key == section), None)
+    sections = _offered_setup_sections()
+    entry = next(((label, func) for key, label, func in sections if key == section), None)
     if entry is None:
         print_error(f"Unknown setup section: {section}")
-        print_info(f"Available sections: {', '.join(k for k, _, _ in SETUP_SECTIONS)}")
+        print_info(f"Available sections: {', '.join(k for k, _, _ in sections)}")
         return
     label, func = entry
     _print_banner(f"│     ✚ +Human Setup — {label:<34s} │")

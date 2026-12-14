@@ -90,3 +90,14 @@ def test_persona_skins_keep_their_own_name(monkeypatch):
 def test_unnamed_default_skin_is_unchanged():
     from hermes_cli.skin_engine import load_skin
     assert load_skin("default").branding["agent_name"] == an.PRODUCT
+
+
+def test_setup_runs_the_name_section_alone():
+    """The parser lists its sections apart from SETUP_SECTIONS: `setup name` must be one of them."""
+    import argparse
+
+    from hermes_cli.subcommands.setup import build_setup_parser
+
+    parser = argparse.ArgumentParser()
+    build_setup_parser(parser.add_subparsers(dest="command"), cmd_setup=lambda args: None)
+    assert parser.parse_args(["setup", "name"]).section == "name"

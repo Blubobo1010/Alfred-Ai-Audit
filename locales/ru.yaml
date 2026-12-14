@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "Показать расход токенов и лимиты; `reset` использует накопленный сброс лимита Codex"
   login:
-    description: "Войти с аккаунтом Nous (ваши коннекторы сохраняются)"
+    description: "Войти с аккаунтом Nous"
   backup:
     description: "Снимки состояния и архивы профилей для обмена (snapshot, export, import)"
   billing:

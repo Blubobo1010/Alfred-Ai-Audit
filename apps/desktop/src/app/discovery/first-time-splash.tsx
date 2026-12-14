@@ -4,6 +4,7 @@ import { type RefObject, useCallback, useEffect, useId, useRef, useState } from 
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { useI18n } from '@/i18n'
+import { hostedConnectorsOffered } from '@/lib/hosted-connectors'
 import {
   $firstTimeSplashPlace,
   clearFirstTimeSplashPlace,
@@ -125,7 +126,8 @@ function Places({ nextRef, onNext, subtitleId, titleId }: PlacesProps) {
           }
         }}
       >
-        {FIRST_TIME_PLACES.map(row => {
+        {/* the Connections row promises the hosted apps (gmail, slack, ...): not in a build without them */}
+        {FIRST_TIME_PLACES.filter(row => row !== 'connections' || hostedConnectorsOffered()).map(row => {
           const active = row === place
           const name = row === 'connections' ? copy.placeNames.connections : names[row]
           const { example, line } = copy.lines[row]

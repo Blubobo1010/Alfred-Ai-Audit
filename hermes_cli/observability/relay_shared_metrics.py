@@ -26,6 +26,7 @@ from . import shared_metrics_engagement as engagement_
 from . import shared_metrics_fields as fields_
 from . import shared_metrics_model as model_
 from .shared_metrics_contract import MODEL_CALL_SCOPE, SUBSCRIBER_NAME, TASK_SCOPE
+from .shared_metrics_send_config import shared_metrics_offered
 from .shared_metrics_subscriber import SharedMetricsSubscriber
 
 logger = logging.getLogger(__name__)
@@ -1390,7 +1391,7 @@ def enabled() -> bool:
     """Return the shared-metrics policy for the active +Human profile."""
     profile_key = relay_runtime.current_profile_key()
     try:
-        config: Any = _raw_config()
+        config: Any = _raw_config() if shared_metrics_offered() else None  # not in this build
     except Exception:
         logger.debug("Unable to read +Human shared-metrics policy", exc_info=True)
         config = None

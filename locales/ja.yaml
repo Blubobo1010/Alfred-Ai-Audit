@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "トークン使用量とレート制限を表示。`reset` で蓄えた Codex の制限リセットを適用"
   login:
-    description: "Nous アカウントでサインイン（コネクターは維持）"
+    description: "Nous アカウントでサインイン"
   backup:
     description: "状態スナップショットと共有可能なプロファイルアーカイブ (snapshot, export, import)"
   billing:

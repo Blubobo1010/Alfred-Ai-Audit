@@ -4,6 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setApiRequestConnection, setApiRequestProfile } from '@/api/client'
 import type * as HermesApi from '@/hermes'
 import { enFirstRun } from '@/i18n/en_first_run'
+import { enSharedMetrics } from '@/i18n/en_shared_metrics'
 import { $composerDraft, $freshDraftKey, mainComposerScope, setComposerDraft } from '@/store/composer'
 import { $localModelsEnabled } from '@/store/local-models-flag'
 import { $desktopOnboarding, closeManualOnboarding, startManualOnboarding } from '@/store/onboarding'
@@ -159,6 +160,39 @@ it('shows old-runtime upgrade instructions and retries setup without creating a 
   expect(stateParams.length).toBeGreaterThanOrEqual(2)
   expect(stateParams[0]?.sessionless).toBe(true)
   expect(stateParams.at(-1)?.sessionless).toBe(true)
+})
+
+it('asks no usage question on the preferences step of a build without shared metrics', async () => {
+  const preferences = { run: true, eligible: false, started: true, step: 'preferences', decided: false }
+  const asked = () => transport.request.mock.calls.some(([method]) => method === 'shared_metrics.status')
+
+  transport.request.mockResolvedValue(preferences)
+  await decideOnboarding(transport.request as never, true)
+
+  // the suite runs with the switch on (vitest.config.ts): upstream's step
+  const offered = render(
+    <DesktopOnboardingOverlay enabled profile="default" requestGateway={transport.request as never} />
+  )
+
+  expect(await screen.findByText(enSharedMetrics.consentTitle)).toBeTruthy()
+  expect(screen.getByText(enFirstRun.guide.privacy)).toBeTruthy()
+  expect(asked()).toBe(true)
+  offered.unmount()
+
+  vi.stubEnv('VITE_HERMES_SHARED_METRICS', '')
+  transport.request.mockClear()
+
+  try {
+    render(<DesktopOnboardingOverlay enabled profile="default" requestGateway={transport.request as never} />)
+
+    expect(await screen.findByText(enFirstRun.guide.appearance)).toBeTruthy()
+    await waitFor(() => expect(transport.request).toHaveBeenCalled())
+    expect(screen.queryByText(enSharedMetrics.consentTitle)).toBeNull()
+    expect(screen.queryByText(enFirstRun.guide.privacy)).toBeNull()
+    expect(asked()).toBe(false)
+  } finally {
+    vi.unstubAllEnvs()
+  }
 })
 
 it('puts the setup offer away on Close, and brings it back when setup fails again', async () => {

@@ -12,6 +12,11 @@ logger = logging.getLogger(__name__)
 
 
 def connections_in_scope(tool_defs: Iterable[dict[str, Any]]) -> bool:
+    from hermes_cli.hosting import hosted_connectors_offered
+
+    # the tool alone is no hosted scope: a build without hosted connectors keeps it for the MCP servers
+    if not hosted_connectors_offered():
+        return False
     return any(_fn(td).get("name") == "manage_connections" for td in tool_defs)
 
 

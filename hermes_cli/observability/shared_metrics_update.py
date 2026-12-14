@@ -31,6 +31,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .shared_metrics_send_config import shared_metrics_offered
+
 logger = logging.getLogger(__name__)
 
 PENDING_DIRNAME = "pending_updates"
@@ -325,6 +327,8 @@ def _unmarked_failed_stage(run: dict[str, str], stages: list[dict[str, Any]]) ->
 
 def _collection_on() -> bool:
     """Cheap pre-gate so a disabled install never loads the Relay runtime; `_emit` re-checks."""
+    if not shared_metrics_offered():
+        return False
     from hermes_cli.config import read_raw_config_readonly
 
     config: Any = read_raw_config_readonly() or {}

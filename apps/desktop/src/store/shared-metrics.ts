@@ -8,6 +8,17 @@ export const SHARED_METRICS_DOCS_URL = 'https://hermes-agent.nousresearch.com/do
 
 export type SharedMetricsConsent = SharedMetricsConsentResult
 
+/**
+ * Shared metrics are counters for upstream's telemetry service, which is no service of this build: no
+ * surface asks, Settings has no switch and nothing is counted (the backend holds the same line:
+ * hermes_cli/observability/shared_metrics_send_config.py). Off unless the build sets
+ * VITE_HERMES_SHARED_METRICS=1, which only the tests of those surfaces do (vitest.config.ts).
+ */
+export const sharedMetricsOffered = (): boolean => import.meta.env.VITE_HERMES_SHARED_METRICS === '1'
+
+/** What every profile reads while they are not offered: answered, off. The backend is not asked. */
+const NOT_OFFERED: SharedMetricsConsent = { enabled: false, send: false, decided: true, reask: false }
+
 /** The first-run answers, as the two config opt-ins `plushuman setup` writes: each sets both. */
 export type SharedMetricsChoice = 'off' | 'share'
 
@@ -44,6 +55,10 @@ function isConsent(value: unknown): value is SharedMetricsConsent {
  * which every caller treats as "don't ask".
  */
 export async function readSharedMetricsConsent(request: SharedMetricsRequester): Promise<SharedMetricsConsent | null> {
+  if (!sharedMetricsOffered()) {
+    return NOT_OFFERED
+  }
+
   try {
     const consent = await request<SharedMetricsConsent>('shared_metrics.status')
 
@@ -85,7 +100,7 @@ export function closeSharedMetricsDetails(): void {
 
 /** The first-run offer is still unanswered for the focused profile. */
 export function sharedMetricsOfferPending(consent: SharedMetricsConsent | null): boolean {
-  return consent?.decided === false
+  return sharedMetricsOffered() && consent?.decided === false
 }
 
 /** Record a first-run answer; the strip and the dialog retire as soon as the backend reports it decided. */

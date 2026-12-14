@@ -36,6 +36,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from . import shared_metrics_contract as contract
+from .shared_metrics_send_config import shared_metrics_offered
 
 # A gap longer than this is idle time: it counts only up to the cap.
 IDLE_CAP_MS = 5 * 60_000
@@ -142,6 +143,8 @@ def _profile_hash(profile_home: Path) -> str:
 
 def _collects(home: Path) -> bool:
     """The root profile's own collection consent (read-only; never touches its runtime)."""
+    if not shared_metrics_offered():
+        return False
     from hermes_constants import reset_hermes_home_override, set_hermes_home_override
 
     token = set_hermes_home_override(str(home))

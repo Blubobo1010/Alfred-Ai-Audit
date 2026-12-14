@@ -661,8 +661,9 @@ class TestLoginPageWholeClassPrefix:
         r = gated_app_proxied.get(
             "/login", headers={"X-Forwarded-Prefix": "/hermes"})
         assert r.status_code == 200
-        assert "/fonts/" not in r.text
-        assert "https://fonts.googleapis.com/css2?" in r.text
+        assert 'href="/hermes/fonts/fonts.css"' in r.text  # the bundled sheet, inside the mount
+        assert '"/fonts/' not in r.text
+        assert "fonts.googleapis.com" not in r.text
 
     def test_login_page_byte_identical_without_prefix(self, gated_app_direct):
         # No X-Forwarded-Prefix: no data-prefix, bare-root hrefs — the
@@ -670,7 +671,7 @@ class TestLoginPageWholeClassPrefix:
         r = gated_app_direct.get("/login")
         assert r.status_code == 200
         assert "data-prefix" not in r.text
-        assert "/fonts/" not in r.text
+        assert 'href="/fonts/fonts.css"' in r.text
         assert 'href="/auth/login?provider=' in r.text
 
     def test_password_form_script_reads_data_prefix(self, gated_app_proxied):
@@ -715,7 +716,8 @@ class TestLoginPageWholeClassPrefix:
             state="cli-state",
             prefix="/hermes",
         )
-        assert "/fonts/" not in html
+        assert 'href="/hermes/fonts/fonts.css"' in html
+        assert '"/fonts/' not in html
         assert 'data-prefix="/hermes"' in html
         # The chooser buttons re-enter the mount, not the origin root.
         assert 'href="/hermes/auth/native/authorize?' in html
@@ -738,4 +740,4 @@ class TestLoginPageWholeClassPrefix:
             state="cli-state",
         )
         assert "data-prefix" not in html
-        assert "/fonts/" not in html
+        assert 'href="/fonts/fonts.css"' in html

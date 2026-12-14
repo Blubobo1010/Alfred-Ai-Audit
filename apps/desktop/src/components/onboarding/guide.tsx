@@ -27,7 +27,12 @@ import {
   resumeOnboarding,
   saveGuideStep
 } from '@/store/setup-guide'
-import { answerSharedMetricsOffer, type SharedMetricsChoice, type SharedMetricsConsent } from '@/store/shared-metrics'
+import {
+  answerSharedMetricsOffer,
+  type SharedMetricsChoice,
+  type SharedMetricsConsent,
+  sharedMetricsOffered
+} from '@/store/shared-metrics'
 import { $setupGuideOnboarding } from '@/store/shell-policy'
 import { useTheme } from '@/themes/context'
 import type { FreeTierStatus } from '@/types/hermes'
@@ -165,6 +170,11 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
   }
 
   useEffect(() => {
+    // No shared metrics in this build: the step asks nothing, so there is nothing to read.
+    if (!sharedMetricsOffered()) {
+      return
+    }
+
     void request<SharedMetricsConsent>('shared_metrics.status')
       .then(setConsent)
       .catch(err => setError(err instanceof Error ? err.message : String(err)))
@@ -283,7 +293,7 @@ export function SetupGuide({ ctx }: { ctx: OnboardingContext }) {
               </div>
             </div>
             <StartupPreferenceSection autostart={autostart} disabled={busy} />
-            <p className="text-sm text-muted-foreground">{copy.privacy}</p>
+            {sharedMetricsOffered() && <p className="text-sm text-muted-foreground">{copy.privacy}</p>}
             {consent?.decided === false && (
               <div className="grid gap-3">
                 <h2 className="font-medium">{t.sharedMetrics.consentTitle}</h2>

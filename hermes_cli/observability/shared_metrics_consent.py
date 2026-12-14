@@ -22,6 +22,8 @@ import os
 import sys
 from typing import Any
 
+from .shared_metrics_send_config import shared_metrics_offered
+
 logger = logging.getLogger(__name__)
 
 # (label, enabled, send): the offer's two answers, in the order every surface shows them.
@@ -61,6 +63,8 @@ def consent_state(raw_cfg: Any) -> dict:
     an "off" answer from before ``OFFER_VERSION`` that may never have been seen; it reads undecided
     so every surface offers it once more. An opt-in was always a deliberate pick and stays, including
     a collect-only answer from before the offer dropped that choice."""
+    if not shared_metrics_offered():  # not in this build: every surface reads "answered, off" and asks nothing
+        return {"enabled": False, "send": False, "decided": True, "reask": False}
     section = _section(raw_cfg)
     enabled = section.get("enabled") is True
     answered = "enabled" in section or "send" in section

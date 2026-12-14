@@ -1,0 +1,19 @@
+Font files in this folder are unmodified copies from the Fontsource npm packages below (the Google Fonts
+builds, Latin and Latin Extended subsets). Each family is licensed under the SIL Open Font License 1.1;
+its licence text and copyright notice are in the *-OFL.txt file named on its line.
+
+Mona Sans: @fontsource-variable/mona-sans 5.3.1 (npm), 2 file(s), licence MonaSans-OFL.txt
+Oswald: @fontsource-variable/oswald 5.3.1 (npm), 2 file(s), licence Oswald-OFL.txt
+Inter: @fontsource-variable/inter 5.3.1 (npm), 2 file(s), licence Inter-OFL.txt
+IBM Plex Sans: @fontsource-variable/ibm-plex-sans 5.3.1 (npm), 2 file(s), licence IBMPlexSans-OFL.txt
+Work Sans: @fontsource-variable/work-sans 5.3.1 (npm), 2 file(s), licence WorkSans-OFL.txt
+Atkinson Hyperlegible: @fontsource/atkinson-hyperlegible 5.3.1 (npm), 4 file(s), licence AtkinsonHyperlegible-OFL.txt
+DM Sans: @fontsource-variable/dm-sans 5.3.1 (npm), 2 file(s), licence DMSans-OFL.txt
+Spectral: @fontsource/spectral 5.3.1 (npm), 8 file(s), licence Spectral-OFL.txt
+Fraunces: @fontsource-variable/fraunces 5.3.1 (npm), 2 file(s), licence Fraunces-OFL.txt
+Source Serif 4: @fontsource-variable/source-serif-4 5.3.2 (npm), 2 file(s), licence SourceSerif4-OFL.txt
+JetBrains Mono: @fontsource/jetbrains-mono 5.3.1 (npm), 2 file(s), licence JetBrainsMono-OFL.txt
+IBM Plex Mono: @fontsource/ibm-plex-mono 5.3.2 (npm), 6 file(s), licence IBMPlexMono-OFL.txt
+Space Mono: @fontsource/space-mono 5.3.1 (npm), 4 file(s), licence SpaceMono-OFL.txt
+Share Tech Mono: @fontsource/share-tech-mono 5.3.1 (npm), 1 file(s), licence ShareTechMono-OFL.txt
+DM Mono: @fontsource/dm-mono 5.3.1 (npm), 4 file(s), licence DMMono-OFL.txt

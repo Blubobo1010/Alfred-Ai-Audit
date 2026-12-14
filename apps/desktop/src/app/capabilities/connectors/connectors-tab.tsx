@@ -6,6 +6,7 @@ import { capabilityScoped } from '@/api/client'
 import { Button } from '@/components/ui/button'
 import type { HermesGateway, ProfileScope } from '@/hermes'
 import { useI18n } from '@/i18n'
+import { hostedConnectorsOffered } from '@/lib/hosted-connectors'
 import { $freeTierStatus } from '@/store/free-tier'
 import { $freeTierSignIn, $openAppWindows } from '@/store/free-tier-sign-in'
 
@@ -167,7 +168,10 @@ export function ConnectorsTab({
   const busyKey = busySlug === null ? null : hostedCardKey(busySlug)
 
   const loading = (hosted.phase === 'loading' || mcp.configLoading) && cards.length === 0
-  const notices = <HostedNotice hasGuest={freeTier?.has_guest === true} phase={hosted.phase} />
+  // no hosted apps in this build, so no line about signing in for them or about their availability
+  const notices = hostedConnectorsOffered() ? (
+    <HostedNotice hasGuest={freeTier?.has_guest === true} phase={hosted.phase} />
+  ) : null
 
   const onServerToggle = agentControls
     ? (card: ConnectorCardModel, next: boolean) => {
@@ -232,15 +236,17 @@ export function ConnectorsTab({
     >
       {agentLayout ? (
         <>
-          <AgentCapabilityBanner
-            action={
-              <Button onClick={() => navigate('/capabilities?tab=connectors')} variant="outline">
-                {agentCopy.connectors.browse}
-              </Button>
-            }
-            description={agentCopy.connectors.bannerBody}
-            title={agentCopy.connectors.bannerTitle}
-          />
+          {hostedConnectorsOffered() && (
+            <AgentCapabilityBanner
+              action={
+                <Button onClick={() => navigate('/capabilities?tab=connectors')} variant="outline">
+                  {agentCopy.connectors.browse}
+                </Button>
+              }
+              description={agentCopy.connectors.bannerBody}
+              title={agentCopy.connectors.bannerTitle}
+            />
+          )}
           <AgentConnectors
             addDisabled={mcp.profilePending}
             busyKey={busyKey}

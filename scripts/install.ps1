@@ -856,6 +856,8 @@ function Fail([string]$msg, [string]$Class = "other") {
 # a later start only while shared metrics collection is on, and deletes it
 # unreported when collection is off. Best effort: never fails the install.
 function Write-InstallReceipt([string]$Outcome, [string]$FailedStage, [string]$Class) {
+    # Shared metrics are no part of this build: no receipt unless the environment opts in.
+    if ($env:HERMES_SHARED_METRICS -ne '1') { return }
     if ($script:InstallReceiptWritten) { return }
     $script:InstallReceiptWritten = $true
     $tmp = $null  # never a caller's $tmp (dynamic scope) in the catch below

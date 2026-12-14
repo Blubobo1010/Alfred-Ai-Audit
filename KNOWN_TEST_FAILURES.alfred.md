@@ -31,6 +31,7 @@ file without a row, or with more failing tests than its row says. Keep one row p
 | `tests/scripts/test_release_tags.py` | 1 | fixture remaps `https://github.com/NousResearch/` with `pushInsteadOf`; the rebrand rewrites the full repo URL but not the owner-only prefix |
 | `tests/hermes_cli/test_session_recovery_lost_and_found.py` | 1 | not the rebrand: fails on pristine upstream too on GitHub's runners (their `sqlite3` CLI) |
 | `tests/gateway/test_telegram_rich_messages.py` | 1 | not the rebrand: same kind of wall-clock bound (1.2 s against 1.0 s) |
+| `tests/gateway/test_reconnect_inventory_reuse.py` | 1 | not the rebrand: the inventory cache key holds a digest of `config.yaml` while the file is under 2 s old, so the test rebuilds once when it runs past that age; 25 of 90 loaded runs fail on pristine upstream |
 
 Adjusted by a codemod instead of failing:
 - `tests/hermes_cli/test_source_release_channels.py`: `test_selected_draft_never_falls_back_to_other_tags` and

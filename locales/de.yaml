@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "Token-Verbrauch und Rate-Limits anzeigen; `reset` löst einen gespeicherten Codex-Limit-Reset ein"
   login:
-    description: "Mit einem Nous-Konto anmelden (behält Ihre Connectors)"
+    description: "Mit einem Nous-Konto anmelden"
   backup:
     description: "Zustands-Snapshots und teilbare Profilarchive (snapshot, export, import)"
   billing:

@@ -126,8 +126,19 @@ def presence(entry: Any) -> Presence:
     return min(found, key=lambda p: rank[p.state]) if found else UNKNOWN
 
 
+def onboarding_plugins_offered() -> bool:
+    """This build offers no catalog plugin of its own accord: the first run has no plugins card, a new
+    agent is created with no plugin picks, and no manifest is read from the catalog's host for either.
+    A plugin the user asks for installs as before. HERMES_ONBOARDING_PLUGINS=1 opts in (the tests of
+    the offer do, through tests/conftest.py)."""
+    import os
+    return os.environ.get("HERMES_ONBOARDING_PLUGINS") == "1"  # health: allow HX002 -- build switch, not a setting
+
+
 def _onboarding_catalog() -> list:
     """Catalog entries curated for onboarding (``onboarding: true``) that this OS can run."""
+    if not onboarding_plugins_offered():
+        return []
     from hermes_cli.plugin_catalog import load_catalog_live
     from hermes_cli.plugins_cmd_catalog import normalized_platforms
     from hermes_platform.host.facts import os_family
@@ -163,6 +174,8 @@ def onboarding_entries() -> list[dict[str, Any]]:
 def presence_for(names: list[str]) -> list[dict[str, Any]]:
     """The named catalog plugins this OS runs, in the order asked, each with its app state and the
     catalog description's disclosure. A name the live catalog does not carry (unknown or removed) is dropped."""
+    if not onboarding_plugins_offered():
+        return []
     from concurrent.futures import ThreadPoolExecutor
 
     from hermes_cli.plugin_catalog import load_catalog_live

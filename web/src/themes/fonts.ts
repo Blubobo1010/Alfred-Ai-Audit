@@ -45,8 +45,9 @@ export interface FontChoice {
 /** Sentinel id meaning "no override — use the active theme's font". */
 export const THEME_DEFAULT_FONT_ID = "theme";
 
-const GF = (family: string): string =>
-  `https://fonts.googleapis.com/css2?family=${family}&display=swap`;
+// Bundled build: the catalog's faces ship in /fonts/fonts.css (linked by index.html), so an entry has no
+// stylesheet to fetch. The argument stays as the record of the weights that file has to carry.
+const GF = (_family: string): undefined => undefined;
 
 /**
  * The curated set. Order is the display order in the picker (grouped by

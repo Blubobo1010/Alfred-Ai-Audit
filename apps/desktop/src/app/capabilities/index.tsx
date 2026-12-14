@@ -9,6 +9,7 @@ import { PageLoader } from '@/components/page-loader'
 import { Button } from '@/components/ui/button'
 import type { ProfileScope } from '@/hermes'
 import { type Translations, useI18n } from '@/i18n'
+import { hostedConnectorsOffered } from '@/lib/hosted-connectors'
 import { queryClient } from '@/lib/query-client'
 import { invalidateSlashCompletions } from '@/lib/slash-completion-cache'
 import { useStoreSelector } from '@/lib/use-session-slice'
@@ -293,7 +294,12 @@ export function CapabilitiesView({
     connCopy,
     connectorsDrilldown,
     connectorsFrame,
-    connectorsLabel: redesignedInventory ? connCopy.page.appsTab : undefined,
+    // without hosted apps the tab holds the MCP servers of this computer and of the plugins
+    connectorsLabel: redesignedInventory
+      ? hostedConnectorsOffered()
+        ? connCopy.page.appsTab
+        : t.commandCenter.mcpServers
+      : undefined,
     description: pageDescription,
     fixedMode,
     modes,

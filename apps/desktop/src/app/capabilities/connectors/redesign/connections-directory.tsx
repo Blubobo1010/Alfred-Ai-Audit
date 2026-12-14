@@ -5,7 +5,9 @@ import { memo, type ReactNode, useDeferredValue, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { Codicon } from '@/components/ui/codicon'
 import { ConnectorLogo } from '@/components/ui/connector-logo'
+import { useI18n } from '@/i18n'
 import { connectorIconUrl } from '@/lib/connector-tools'
+import { hostedConnectorsOffered } from '@/lib/hosted-connectors'
 import { cn } from '@/lib/utils'
 
 import { PageStickyControls } from '../../../page-search-shell'
@@ -183,6 +185,7 @@ export function ConnectionsDirectoryRedesign({
   onSelectCategory
 }: ConnectionsDirectoryRedesignProps) {
   const copy = useConnectionsCopy()
+  const { t } = useI18n()
   const deferredQuery = useDeferredValue(filter.query)
   const sections = useMemo(
     () =>
@@ -236,6 +239,11 @@ export function ConnectionsDirectoryRedesign({
 
       {showSkeleton ? (
         <DirectorySkeleton />
+      ) : cards.length === 0 && !hostedConnectorsOffered() ? (
+        // No hosted apps in this build: with no server set up yet the page says so, not "no match".
+        <PageCard className="conn-empty">
+          <p className="conn-empty-title">{t.connectorsPage.page.emptyTitle}</p>
+        </PageCard>
       ) : sections.length === 0 ? (
         <DirectoryEmpty filter={filter} onClear={() => onFilterChange(EMPTY_CONNECTIONS_FILTER)} />
       ) : (

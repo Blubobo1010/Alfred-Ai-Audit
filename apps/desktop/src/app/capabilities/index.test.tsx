@@ -215,6 +215,20 @@ describe('CapabilitiesView tabs', { timeout: 60_000 }, () => {
     expect(screen.getByRole('heading', { name: '+Human Catalog' })).toBeTruthy()
   })
 
+  // a build without hosted connectors names the tab after what it still holds
+  it('names the Connections tab MCP servers where the hosted apps are not offered', async () => {
+    vi.stubEnv('VITE_HERMES_HOSTED_CONNECTORS', '')
+
+    try {
+      expect(await tabsAt('/connections', ConnectionsView)).toEqual({
+        order: ['MCP servers', 'Messaging'],
+        selected: 'MCP servers'
+      })
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('gives Apps · Messaging to Connections, in that order (HADESK-236)', async () => {
     expect(await tabsAt('/connections', ConnectionsView)).toEqual({
       order: ['Apps', 'Messaging'],

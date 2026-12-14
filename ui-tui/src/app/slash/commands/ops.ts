@@ -14,6 +14,7 @@ import type {
   ToolsConfigureResponse
 } from '@hermes/shared/gateway-types'
 
+import { HOSTED_CONNECTORS } from '../../../config/env.js'
 import { t } from '../../../i18n/runtime.js'
 import { appendTranscriptMessage } from '../../../lib/messages.js'
 import type { PanelSection } from '../../../types.js'
@@ -773,11 +774,15 @@ export const opsCommands: SlashCommand[] = [
     }
   },
 
-  {
-    help: 'manage connector accounts: list, rename, add another, reconnect, remove',
-    name: 'connectors',
-    run: () => patchOverlayState({ connectors: true })
-  },
+  ...(HOSTED_CONNECTORS
+    ? [
+        {
+          help: 'manage connector accounts: list, rename, add another, reconnect, remove',
+          name: 'connectors',
+          run: () => patchOverlayState({ connectors: true })
+        }
+      ]
+    : []),
 
   {
     help: 'view & toggle plugins (no arg opens the hub; enable/disable <name> for direct toggle)',

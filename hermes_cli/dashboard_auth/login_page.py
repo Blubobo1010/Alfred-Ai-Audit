@@ -24,9 +24,7 @@ _LOGIN_HTML_TEMPLATE = """\
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in — +Human</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@200..900&amp;family=Oswald:wght@200..700&amp;display=swap">
+<link rel="stylesheet" href="/fonts/fonts.css">
 <style>
   :root {{
     --background-base: #170d02;
@@ -284,9 +282,6 @@ _NOTICE_HTML_TEMPLATE = """\
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mona+Sans:wght@200..900&amp;family=Oswald:wght@200..700&amp;display=swap">
 <style>
   :root {
     --background-base: #170d02;
@@ -543,6 +538,8 @@ def _apply_proxy_prefix(html_out: str, prefix: str) -> str:
     """
     if not prefix:
         return html_out
+    # the bundled fonts' stylesheet (/fonts/, served without sign-in) is requested inside the mount
+    html_out = html_out.replace('href="/fonts/', f'href="{prefix}/fonts/')
     return html_out.replace("<main>", f'<main data-prefix="{prefix}">', 1)
 
 

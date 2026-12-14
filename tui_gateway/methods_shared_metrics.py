@@ -59,6 +59,9 @@ def _(rid, params: dict) -> dict:
     ``enabled`` is off (the wizard's rule: sending cannot outlive collection, and turning collection
     off withdraws send consent). ``first_run`` marks the Desktop first-run answer, which also records
     the setup-completed metric. Answers the stored ``{enabled, send, decided, reask}``."""
+    from hermes_cli.observability.shared_metrics_send_config import shared_metrics_offered
+    if not shared_metrics_offered():  # no switch to write in this build; `status` reads answered, off
+        return _err(rid, 4002, "shared metrics are not part of this build")
     enabled = params.get("enabled") is True
     send = enabled and params.get("send") is True
     from hermes_cli.config_backend import ConfigWriteError, supports_file_tooling

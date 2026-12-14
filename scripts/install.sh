@@ -155,7 +155,8 @@ write_install_receipt() {
     # A failed write (full disk) removes its partial temp file: the reader never sees dotfiles.
     {
         local dir="$HERMES_HOME/telemetry/shared_metrics/pending_installs" id="$INSTALL_RUN_ID"
-        [ -n "$id" ] && [ ! -e "$dir/$id.json" ] && mkdir -p "$dir" && {
+        # Shared metrics are no part of this build: no receipt unless the environment opts in (the tests do).
+        [ "${HERMES_SHARED_METRICS:-}" = 1 ] && [ -n "$id" ] && [ ! -e "$dir/$id.json" ] && mkdir -p "$dir" && {
             printf '{"id":"%s","installer":"install_sh","outcome":"%s","failed_stage":"%s","failure_class":"%s","started_at":%s,"finished_at":%s}\n' \
                 "$id" "$1" "$2" "$3" "$INSTALL_STARTED" "$(date +%s)" > "$dir/.$id.tmp" \
                 && mv -f "$dir/.$id.tmp" "$dir/$id.json" \

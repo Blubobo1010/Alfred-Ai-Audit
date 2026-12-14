@@ -895,6 +895,8 @@ def finalize_update_receipt(outcome: str, fleet: list | None = None, stop_reason
 def _collection_enabled_now() -> Optional[bool]:
     """Shared-metrics consent via the ALREADY-LOADED config module (never an import: this interpreter
     predates the checkout swap). None when it cannot tell (not loaded, unreadable config)."""
+    if os.environ.get("HERMES_SHARED_METRICS") != "1":  # shared_metrics_send_config.shared_metrics_offered
+        return False  # known off: nothing is parked for a later start, what was parked is purged
     reader = getattr(sys.modules.get("hermes_cli.config"), "read_raw_config_readonly", None)
     if reader is None:
         return None

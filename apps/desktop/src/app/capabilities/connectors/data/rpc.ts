@@ -9,6 +9,7 @@ import type {
 import { JsonRpcGatewayError } from '@hermes/shared'
 
 import type { ProfileScope } from '@/hermes'
+import { hostedConnectorsOffered } from '@/lib/hosted-connectors'
 import { requestGatewayForAgent } from '@/store/gateway'
 
 export type { ConnectorErrorReason }
@@ -91,6 +92,12 @@ async function call<M extends keyof RpcMethods>(
   params: RpcMethods[M]['params'],
   urgency: Urgency = 'background'
 ): Promise<RpcMethods[M]['result']> {
+  // Hosted connectors are no service of this build: their methods are refused here, as the gateway would,
+  // so nothing the page does not show is ever asked for. The servers of this computer (mcp.*) go through.
+  if (!hostedConnectorsOffered() && (method.startsWith('connectors.') || method === 'connection.respond')) {
+    throw new ConnectorRpcError('Connectors are not available.', 4031, 'CONNECTORS_UNAVAILABLE')
+  }
+
   const { connectionId, profile } = routeOf(scope)
 
   try {
@@ -111,12 +118,22 @@ async function call<M extends keyof RpcMethods>(
   }
 }
 
-export const listConnectors = (scope: ProfileScope) => call(scope, 'connectors.list', { owner: ACCOUNT_OWNER })
+// The page's three reads (and the count badges that share the list): in a build without hosted connectors
+// they answer "not available" and nothing, with no request.
+export const listConnectors = (scope: ProfileScope) =>
+  hostedConnectorsOffered()
+    ? call(scope, 'connectors.list', { owner: ACCOUNT_OWNER })
+    : Promise.resolve<RpcMethods['connectors.list']['result']>({ available: false, connectors: [] })
 
-export const connectorCatalog = (scope: ProfileScope) => call(scope, 'connectors.catalog', {})
+export const connectorCatalog = (scope: ProfileScope) =>
+  hostedConnectorsOffered()
+    ? call(scope, 'connectors.catalog', {})
+    : Promise.resolve<RpcMethods['connectors.catalog']['result']>({ connectors: [] })
 
 export const connectorAccounts = (scope: ProfileScope, connector?: string) =>
-  call(scope, 'connectors.accounts', connector === undefined ? {} : { connector })
+  hostedConnectorsOffered()
+    ? call(scope, 'connectors.accounts', connector === undefined ? {} : { connector })
+    : Promise.resolve<RpcMethods['connectors.accounts']['result']>({ accounts: [] })
 
 export const connectorPolicy = (scope: ProfileScope) => call(scope, 'connectors.policy.get', {})
 

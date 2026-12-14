@@ -15,6 +15,7 @@ from hermes_cli.config import (
 )
 from hermes_cli.config_backend import refusing_locked_omissions
 from hermes_cli.config_route_guard import clear_aux_credentials_on_route_change
+from hermes_cli.observability.shared_metrics_send_config import shared_metrics_offered
 from hermes_cli.web_server_memory import _normalize_memory_provider_name
 from speech.transcription.settings import STT_MODEL_CATALOG
 from speech.wake_word.listener import _PROVIDER_PREFERENCE
@@ -246,6 +247,8 @@ def _build_schema_from_config(config: dict[str, Any], prefix: str = "") -> dict[
         full_key = f"{prefix}.{key}" if prefix else key
         if full_key == "_config_version":
             continue
+        if full_key == "telemetry.shared_metrics" and not shared_metrics_offered():
+            continue  # no shared metrics in this build: no field for them on the Config page
         if isinstance(value, dict):
             schema.update(_build_schema_from_config(value, full_key))
             continue

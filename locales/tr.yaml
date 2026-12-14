@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "Token kullanımını ve hız sınırlarını göster; `reset` biriktirilmiş Codex sınır sıfırlamasını kullanır"
   login:
-    description: "Nous hesabıyla giriş yap (bağlayıcılarınız korunur)"
+    description: "Nous hesabıyla giriş yap"
   backup:
     description: "Durum anlık görüntüleri ve paylaşılabilir profil arşivleri (snapshot, export, import)"
   billing:

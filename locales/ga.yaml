@@ -1674,7 +1674,7 @@ slash:
   usage:
     description: "Taispeáin úsáid comharthaí agus teorainneacha ráta; fuasclaíonn `reset` athshocrú teorann Codex bainc"
   login:
-    description: "Sínigh isteach le cuntas Nous (coinníonn sé do nascóirí)"
+    description: "Sínigh isteach le cuntas Nous"
   backup:
     description: "Pictiúir staide agus cartlanna próifíle inroinnte (snapshot, export, import)"
   billing:

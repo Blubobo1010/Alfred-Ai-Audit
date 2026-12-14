@@ -174,12 +174,20 @@ class Beat:
         return f"after_{self.id}"
 
 
+def connectors_beat_offered() -> bool:
+    """The connectors beat connects app accounts through Nous' servers: skipped where the build offers none."""
+    from hermes_cli.hosting import hosted_connectors_offered
+
+    return hosted_connectors_offered()
+
+
 BEATS: tuple[Beat, ...] = (
     Beat("name", lambda facts, picks: {}, picks=("name",), value="name"),
     Beat("theme", lambda facts, picks: {"picker": "accent"}, picks=("accent", "mode"), value="accent"),
     Beat("layout", lambda facts, picks: {"options": list(LAYOUT_OPTIONS)}, picks=("layout",), value="layout",
          values=lambda facts, picks: _option_ids(LAYOUT_OPTIONS)),
-    Beat("connectors", lambda facts, picks: {}, picks=("connected", "newly_connected")),
+    Beat("connectors", lambda facts, picks: {}, picks=("connected", "newly_connected"),
+         when=lambda facts, picks: connectors_beat_offered()),
     Beat("plugins", lambda facts, picks: {"plugins": list(facts.plugins[:MAX_PLUGINS])}, picks=("installed",),
          when=lambda facts, picks: bool(facts.plugins)),
     Beat("tour", lambda facts, picks: {"options": list(TOUR_OPTIONS)}, picks=("tour",), value="tour",

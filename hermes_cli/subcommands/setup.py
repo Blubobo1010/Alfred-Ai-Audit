@@ -7,14 +7,20 @@ from typing import Callable
 
 def build_setup_parser(subparsers, *, cmd_setup: Callable) -> None:
     """Attach the ``setup`` subcommand to ``subparsers``."""
+    from hermes_cli.observability.shared_metrics_send_config import shared_metrics_offered
+
+    # shared metrics are no part of this build: no `telemetry` section unless the environment opts in
+    sections = ["model", "name", "tts", "terminal", "gateway", "tools", "telemetry", "agent"]
+    if not shared_metrics_offered():
+        sections.remove("telemetry")
     setup_parser = subparsers.add_parser(
         "setup", help="Interactive setup wizard",
         description="Configure +Human with an interactive wizard. "
         "Run a specific section: "
-        "plushuman setup model|tts|terminal|gateway|tools|telemetry|agent")
+        "plushuman setup " + "|".join(sections))
     setup_parser.add_argument(
         "section", nargs="?",
-        choices=["model", "tts", "terminal", "gateway", "tools", "telemetry", "agent"],
+        choices=sections,
         default=None, help="Run a specific setup section instead of the full wizard")
     setup_parser.add_argument(
         "--non-interactive", action="store_true",

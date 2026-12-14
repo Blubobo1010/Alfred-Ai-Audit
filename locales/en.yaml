@@ -1741,7 +1741,7 @@ slash:
   usage:
     description: "Show token usage and rate limits; `reset` redeems a banked Codex limit reset"
   login:
-    description: "Sign in with a Nous account (keeps your connectors)"
+    description: "Sign in with a Nous account"
   backup:
     description: "State snapshots and shareable profile archives (snapshot, export, import)"
   billing:

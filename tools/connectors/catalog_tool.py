@@ -20,6 +20,21 @@ _TOP_KEYS = frozenset({"action", "kind", "query", "items", "reason"})
 _ITEM_KEYS = frozenset({"kind", "id"})
 SEARCH_LIMIT = 10
 
+NOT_OFFERED = (
+    "manage_catalog is not part of this build: nothing is installed from chat. The user installs a plugin or "
+    "a skill from a terminal: `plushuman plugins install <id>`, `plushuman skills install <id>`."
+)
+
+
+def catalog_tool_offered() -> bool:
+    """This build leaves installs to the user: the model has no tool that searches the plugin catalog and
+    the skills hub and offers an install card. HERMES_CATALOG_TOOL=1 opts in (upstream's tests of the tool
+    do, through tests/conftest.py)."""
+    import os
+
+    return os.environ.get("HERMES_CATALOG_TOOL") == "1"  # health: allow HX002 -- build switch, not a setting
+
+
 NOT_HERE = (
     "manage_catalog is available only in the +Human desktop app, where the approval card can be drawn. "
     "Tell the user to install from a terminal instead: `plushuman plugins install <id>` for a plugin, "
@@ -109,6 +124,8 @@ def manage_catalog(
     installer: Any = None,
 ) -> str:
     """``card_surface``: the session is a desktop chat, the one surface that draws catalog rows."""
+    if not catalog_tool_offered():  # a session whose cached schema still carries the tool
+        return tool_error(NOT_OFFERED)
     error = _check_args(args)
     if error:
         return tool_error(error)

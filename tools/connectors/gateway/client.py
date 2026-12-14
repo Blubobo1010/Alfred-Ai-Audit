@@ -95,8 +95,11 @@ def _default_transport() -> Transport:
 
 def _default_endpoint_resolver() -> Optional[str]:
     """Resolve the connector deployment origin directly, not as a vendor passthrough."""
+    from hermes_cli.hosting import hosted_connectors_offered
     from tools.managed_gateway_auth import connector_gateway_origin
 
+    if not hosted_connectors_offered():  # no origin in this build: every route raises NO_ORIGIN unsent
+        return None
     try:
         return connector_gateway_origin() or None
     except ValueError:

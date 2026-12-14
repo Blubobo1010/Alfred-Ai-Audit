@@ -1,0 +1,192 @@
+# TRIAL ONLY. `python -m rebrand trial` copies this file to a throwaway branch trial/upstream-<X.Y.Z> of the
+# product repo; it never reaches main. It runs upstream's e2e suite (tests/e2e without the upgrade suite, plus
+# the gateway files that need the real messaging SDKs) twice, on this tree and on pristine upstream at the same
+# tag, then lists what fails on this tree only. These tests are outside the default suite, so trial-suite and
+# alfred-ci never run them. Upstream's settings (its `e2e` job in tests.yml), except the runner: four shards of a
+# standard runner with two files at a time instead of one 8-vCPU box with three. tests/e2e/core/upgrade is left
+# out: it updates an upstream release to HEAD, and this product's update path has its own workflow
+# (alfred-install-e2e). Uses no secret and publishes nothing.
+name: trial-e2e
+
+on:
+  push:
+    branches: ['trial/upstream-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: trial-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: e2e ${{ matrix.tree }} ${{ matrix.shard }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        tree: [plushuman, upstream]
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Upstream tag from the branch name
+        id: up
+        shell: bash
+        run: echo "tag=v${GITHUB_REF_NAME#trial/upstream-}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout this tree
+        if: ${{ matrix.tree == 'plushuman' }}
+        uses: actions/checkout@v4
+
+      - name: Checkout pristine upstream
+        if: ${{ matrix.tree == 'upstream' }}
+        uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: ${{ steps.up.outputs.tag }}
+
+      - name: Locked Python, Node and test environment
+        # toolchain all: the e2e sandboxes copy node from PM's store and forbid lazy installs
+        uses: ./.github/actions/setup-pm
+        with:
+          toolchain: all
+          extras: '["all", "anthropic", "bedrock", "mistral", "fal", "modal", "daytona", "parallel-web", "messaging"]'
+          test-environment: 'true'
+
+      - name: Install Node deps and build the Ink TUI
+        uses: ./.github/actions/retry
+        with:
+          command: pnpm install --frozen-lockfile --filter "{./ui-tui}..." --ignore-scripts && pnpm --dir ui-tui run build
+
+      - name: Install ripgrep (prebuilt binary)
+        shell: bash
+        run: |
+          set -euo pipefail
+          RG_VERSION=15.1.0
+          RG_SHA256=1c9297be4a084eea7ecaedf93eb03d058d6faae29bbc57ecdaf5063921491599
+          RG_TARBALL=ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl.tar.gz
+          cd "$RUNNER_TEMP"
+          curl -sSfL --retry 3 --retry-delay 5 -o "$RG_TARBALL" \
+            "https://github.com/BurntSushi/ripgrep/releases/download/${RG_VERSION}/${RG_TARBALL}"
+          echo "${RG_SHA256}  ${RG_TARBALL}" | sha256sum -c -
+          tar -xzf "$RG_TARBALL"
+          sudo mv "ripgrep-${RG_VERSION}-x86_64-unknown-linux-musl/rg" /usr/local/bin/rg
+          rg --version
+
+      - name: Install tmux
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v tmux >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq tmux; }
+          tmux -V
+
+      - name: Require a WAL-capable SQLite
+        shell: bash
+        run: |
+          "$HERMES_PYTHON" -c "import sqlite3, hermes_agent.compat as compat; compat.install(); import sqlite_support as w; print('sqlite', sqlite3.sqlite_version); assert not w.is_sqlite_wal_reset_vulnerable()"
+
+      - name: e2e tests, shard ${{ matrix.shard }}/4
+        shell: bash
+        env:
+          SHARD: ${{ matrix.shard }}
+          HERMES_TEST_WORKERS: "2"
+          HERMES_TEST_FILE_TIMEOUT: "900"
+          HERMES_TEST_FILE_RETRIES: "0"
+          HERMES_E2E_REQUIRE_TUI: "1"
+          OPENROUTER_API_KEY: ""
+          OPENAI_API_KEY: ""
+          NOUS_API_KEY: ""
+        run: |
+          # the same list on both trees, cut by position: every fourth file of the sorted list
+          {
+            find tests/e2e -name 'test_*.py' -not -path 'tests/e2e/core/upgrade/*'
+            # they drive the real Discord/Telegram SDKs and skip without the messaging extra, so nowhere else
+            printf 'tests/gateway/%s.py\n' test_session_terminal_cwd_restart test_native_role_reauthorization \
+              test_native_telegram_startup_recovery test_native_pause_notice test_reset_paused_queue_notice \
+              test_native_reply_crash_recovery
+          } | LC_ALL=C sort -u > "$RUNNER_TEMP/all-files.txt"
+          awk -v shard="$SHARD" 'NR % 4 == shard % 4' "$RUNNER_TEMP/all-files.txt" > "$RUNNER_TEMP/files.txt"
+          echo "$(wc -l < "$RUNNER_TEMP/files.txt") of $(wc -l < "$RUNNER_TEMP/all-files.txt") files in this shard"
+          mapfile -t files < "$RUNNER_TEMP/files.txt"
+          scripts/run_tests.sh --include-integration "${files[@]}" 2>&1 | tee "$RUNNER_TEMP/suite.log" || true
+
+      - name: Collect the failure list
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          out="$RUNNER_TEMP/result"
+          mkdir -p "$out"
+          touch "$RUNNER_TEMP/suite.log" "$RUNNER_TEMP/files.txt"
+          # failed and errored tests, plus one FILE line per failing file: a file that times out, crashes or
+          # no longer imports has no test line of its own
+          {
+            grep -a -o -E '(FAILED|ERROR) tests/[^ ]+' "$RUNNER_TEMP/suite.log" || true
+            sed -n -E 's/^.*\] ✗ (tests\/[^ ]+\.py).*$/FILE \1/p' "$RUNNER_TEMP/suite.log"
+          } | sort -u > "$out/failed.txt"
+          # a skip is a hole in the comparison, not a pass: keep each file's skip count, from the runner's
+          # result line ("] ✓ tests/x.py (116✓ 1s, 51.6s)": one skipped)
+          sed -n -E 's/^.*\] [^ ]+ (tests\/[^ ]+\.py) \(([^,]* )?([0-9]+)s[ ,].*$/\1 skipped \3/p' "$RUNNER_TEMP/suite.log" \
+            | sort -u > "$out/skipped.txt"
+          grep -a -E '=== Summary' "$RUNNER_TEMP/suite.log" > "$out/summary.txt" || echo "no summary (timed out or crashed)" > "$out/summary.txt"
+          cp "$RUNNER_TEMP/files.txt" "$out/files.txt"
+          gzip -c "$RUNNER_TEMP/suite.log" > "$out/suite.log.gz"
+          cat "$out/summary.txt"
+
+      - name: Upload the result
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.tree }}-${{ matrix.shard }}
+          path: ${{ runner.temp }}/result
+          retention-days: 7
+
+  compare:
+    name: What fails on this tree only (e2e)
+    needs: [e2e]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - name: Compare the two trees
+        shell: bash
+        run: |
+          set -u
+          for tree in plushuman upstream; do
+            for list in failed skipped files; do
+              { cat results/e2e-$tree-*/$list.txt 2>/dev/null || true; } | sort -u > "$list-$tree.txt"
+            done
+          done
+          {
+            echo "## e2e"
+            echo
+            for tree in plushuman upstream; do
+              echo "$tree ($(wc -l < "files-$tree.txt" | tr -d ' ') files, $(ls -d results/e2e-$tree-* 2>/dev/null | wc -l | tr -d ' ') of 4 shards reported):"
+              echo '```'
+              cat results/e2e-$tree-*/summary.txt 2>/dev/null || echo "no result"
+              echo '```'
+            done
+            echo "Fails on this tree only ($(comm -23 failed-plushuman.txt failed-upstream.txt | wc -l | tr -d ' ')):"
+            echo '```'
+            comm -23 failed-plushuman.txt failed-upstream.txt
+            echo '```'
+            echo "Fails on both ($(comm -12 failed-plushuman.txt failed-upstream.txt | wc -l | tr -d ' ')):"
+            echo '```'
+            comm -12 failed-plushuman.txt failed-upstream.txt
+            echo '```'
+            echo "Fails on upstream only ($(comm -13 failed-plushuman.txt failed-upstream.txt | wc -l | tr -d ' ')):"
+            echo '```'
+            comm -13 failed-plushuman.txt failed-upstream.txt
+            echo '```'
+            echo "Skip counts on this tree that upstream does not have ($(comm -23 skipped-plushuman.txt skipped-upstream.txt | wc -l | tr -d ' ')):"
+            echo '```'
+            comm -23 skipped-plushuman.txt skipped-upstream.txt
+            echo '```'
+            echo "Skip counts on upstream that this tree does not have ($(comm -13 skipped-plushuman.txt skipped-upstream.txt | wc -l | tr -d ' ')):"
+            echo '```'
+            comm -13 skipped-plushuman.txt skipped-upstream.txt
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"

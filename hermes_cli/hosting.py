@@ -52,6 +52,15 @@ def hosted_cloud_offered() -> bool:
     return os.environ.get("HERMES_HOSTED_CLOUD") == "1"  # health: allow HX002 -- build switch, not a setting
 
 
+def hosted_connectors_offered() -> bool:
+    """Nous' hosted connectors (app accounts connected through Nous' servers, for a Nous sign-in) are no
+    service of this build: the model's connection tool keeps only its MCP actions, the gateways answer
+    "not available", there is no `connectors` command, and nothing is asked of the connector gateway or
+    the portal. Local MCP servers are another thing and stay. HERMES_HOSTED_CONNECTORS=1 opts in
+    (upstream's tests of those paths do, through their conftest)."""
+    return os.environ.get("HERMES_HOSTED_CONNECTORS") == "1"  # health: allow HX002 -- build switch, not a setting
+
+
 def on_hermes_cloud_machine() -> bool:
     """Is this install running ON a Hermes Cloud machine (stamped ``HERMES_HOSTING=nous_cloud``, or
     provisioned with its own machine id)? Machine env only, never config: the Nous token refresh asks

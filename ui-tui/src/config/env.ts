@@ -57,6 +57,10 @@ export const MOUSE_TRACKING: MouseTrackingMode = resolvedBootMouseEnabled ? 'all
 
 export const NO_CONFIRM_DESTRUCTIVE = truthy(process.env.HERMES_TUI_NO_CONFIRM)
 
+// Nous' hosted connectors are no service of this build (hermes_cli/hosting.py), so there is no
+// /connectors panel; HERMES_HOSTED_CONNECTORS=1 opts in, as for the backend.
+export const HOSTED_CONNECTORS = process.env.HERMES_HOSTED_CONNECTORS === '1'
+
 // Set by the dashboard PTY launcher. This is intentionally narrower than
 // INLINE_MODE: users can opt into inline terminal rendering locally, but the
 // browser-embedded TUI has no healthy restart path after an idle exit.
